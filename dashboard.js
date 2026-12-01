@@ -6,7 +6,7 @@ const svgNamespace = "http://www.w3.org/2000/svg";
 const empty = "—";
 const chartViews = new Map();
 const typeOrder = [
-  ["Routine", "Routine canvass"],
+  ["Routine", "Routine (scheduled visit)"],
   ["License", "License"],
   ["Complaint", "Complaint"],
   ["Suspected food poisoning", "Suspected food poisoning"],
@@ -152,7 +152,7 @@ function showZip() {
   const cityCount = active.zips.reduce((total, d) => total + d.inspections, 0);
   const labels = filterLabels($("facility-filter").value, $("risk-filter").value);
   $("zip-title").textContent = `ZIP ${selectedZip} vs. Chicago`;
-  $("zip-context").textContent = `Routine canvass first inspections · ${labels.join(" · ")}`;
+  $("zip-context").textContent = `First scheduled routine visits · ${labels.join(" · ")}`;
   $("benchmark-label").textContent = active.city_rate == null ? empty : percent(active.city_rate);
   $("city-count").textContent = count(cityCount);
   $("zip-count").textContent = count(row?.inspections ?? 0);
