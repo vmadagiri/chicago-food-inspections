@@ -173,6 +173,7 @@ function showZip() {
     { ...row, label: `ZIP ${selectedZip}`, inspections: row?.inspections ?? 0 },
     { label: "Chicago", rate: active.city_rate, inspections: cityCount },
   ];
+  showZipExtras();
   setChart("zip", {
     title: $("zip-title").textContent,
     subtitle: `Routine first visits · ${labels.join(" · ")}`,
@@ -186,6 +187,35 @@ function showZip() {
     ]),
     csv: rows.map(d => [d.label, d.inspections, d.businesses, d.rate, d.low, d.high, ...labels]),
   });
+}
+
+// Optional per-ZIP context from newer exports. Any null or missing field is skipped,
+// so older dashboard.json files simply hide the block.
+function showZipExtras() {
+  const row = zipByCode.get(selectedZip) ?? {};
+  const has = value => value !== null && value !== undefined;
+  const rateWithN = (rate, n) => `${percent(rate)}${has(n) ? ` of ${count(n)}` : ""}`;
+  const items = [];
+  if (has(row.complaint_rate)) items.push(["Complaint visits that failed", rateWithN(row.complaint_rate, row.complaint_n)]);
+  if (has(row.reinspections)) items.push(["Re-inspection visits", count(row.reinspections)]);
+  if (has(row.years_above) && row.years?.length) {
+    items.push(["Years above Chicago’s routine rate", `${count(row.years_above)} of ${count(row.years.length)}`]);
+  }
+  if (has(row.rate_2019)) items.push(["2019 routine fail rate", rateWithN(row.rate_2019, row.n_2019)]);
+  if (has(row.rate_recent)) items.push(["2025–26 routine fail rate (provisional)", rateWithN(row.rate_recent, row.n_recent)]);
+
+  const list = $("zip-extras-list");
+  list.replaceChildren(...items.map(([label, value]) => {
+    const item = document.createElement("div");
+    const dt = document.createElement("dt");
+    const dd = document.createElement("dd");
+    dt.textContent = label;
+    dd.textContent = value;
+    item.append(dt, dd);
+    return item;
+  }));
+  $("zip-extras-title").textContent = `More about this ZIP · ${selectedZip}`;
+  $("zip-extras").hidden = !items.length;
 }
 
 function showZipTable() {

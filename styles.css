@@ -208,6 +208,7 @@ nav a { display: inline-flex; align-items: center; min-height: 2.75rem; }
 .zip-extras dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: .5rem 1.25rem; margin: 0; }
 .zip-extras dl > div { display: flex; justify-content: space-between; gap: .75rem; align-items: baseline; border-bottom: 1px solid var(--border); padding-bottom: .3rem; }
 .zip-extras dt { color: var(--muted); font-size: .85rem; }
+.zip-extras-note { margin: .6rem 0 0; color: var(--muted); font-size: .8rem; line-height: 1.45; }
 .zip-extras dd { margin: 0; font-weight: 800; font-size: .9rem; font-variant-numeric: tabular-nums; text-align: right; }
 .control-panel label, .income-control label, .table-actions label { display: block; font-weight: 750; margin-bottom: .35rem; }
 select, input {
