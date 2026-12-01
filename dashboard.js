@@ -127,7 +127,7 @@ function showOverview() {
   const complaint = data.inspection_types.find(d => d.kind === "Complaint");
   if (routine && complaint) {
     $("opening-evidence").textContent = `In the dashboard export, ${percent(complaint.rate)} of complaint visits ended in a Fail, compared with ${percent(routine.rate)} of routine first visits. A ZIP’s overall rate can shift simply because it receives a different mix of visits.`;
-    $("type-caption").textContent = `Notice the gap between complaint visits (${percent(complaint.rate)}, ${count(complaint.inspections)} visits) and routine first visits (${percent(routine.rate)}, ${count(routine.inspections)} visits). The groups are selected for different reasons. Fail means the City recorded a Fail result at that visit.`;
+    $("type-caption").textContent = `These rates reflect why places are inspected, not how strict inspectors are. Complaint visits (${percent(complaint.rate)} of ${count(complaint.inspections)}) start with a reported concern; scheduled routine visits (${percent(routine.rate)} of ${count(routine.inspections)}) do not.`;
   }
 }
 

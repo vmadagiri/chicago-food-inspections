@@ -50,26 +50,27 @@ function rateAxis(svg, x, left, bottom, height, compact) {
 function drawTypes(svg, width, rows) {
   const left = 14;
   const right = width - 16;
-  const bottom = 277;
+  // Compact layout: about 210px tall so the type chart stays a supporting view.
+  const bottom = 160;
   const x = d3.scaleLinear([0, Math.min(100, Math.max(40, d3.max(rows, d => d.rate) + 5))], [left, right]).nice();
-  const bands = d3.scaleBand(rows.map(d => d.label), [8, bottom - 12]).paddingInner(.25);
-  rateAxis(svg, x, left, bottom, bottom - 8, width < 430);
+  const bands = d3.scaleBand(rows.map(d => d.label), [2, bottom - 4]).paddingInner(.12);
+  rateAxis(svg, x, left, bottom, bottom - 2, width < 430);
 
   const bars = svg.selectAll(".type-mark").data(rows, d => d.label).join("g")
     .attr("class", "type-mark").attr("transform", d => `translate(0,${bands(d.label)})`);
   mark(bars, d => `${d.label}. ${percent(d.rate)} failed out of ${count(d.inspections)} scored visits.`);
   bars.append("rect").attr("x", left - 3).attr("y", 0)
-    .attr("width", right - left + 6).attr("height", 40).attr("fill", "transparent").attr("class", "mark-hit");
-  bars.append("rect").attr("x", left).attr("y", 25).attr("height", 13).attr("rx", 3)
+    .attr("width", right - left + 6).attr("height", 27).attr("fill", "transparent").attr("class", "mark-hit");
+  bars.append("rect").attr("x", left).attr("y", 15).attr("height", 9).attr("rx", 2)
     .attr("width", d => x(d.rate) - x(0))
     .attr("fill", d => d.kind === "Routine" ? lavender : lightLavender);
   bars.each(function (d) {
     const group = d3.select(this);
-    text(group, left, 15, d.label, { bold: true, size: width < 390 ? 11 : 13 });
-    text(group, right, 15, `${percent(d.rate)} · ${count(d.inspections)} visits`,
-      { anchor: "end", size: width < 390 ? 11 : 13 });
+    text(group, left, 11, d.label, { bold: true, size: width < 390 ? 10 : 11.5 });
+    text(group, right, 11, `${percent(d.rate)} · ${count(d.inspections)} visits`,
+      { anchor: "end", size: width < 390 ? 10 : 11.5 });
   });
-  return 329;
+  return 210;
 }
 
 function drawZip(svg, width, rows) {

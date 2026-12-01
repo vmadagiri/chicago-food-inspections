@@ -16,10 +16,11 @@
   <header class="top">
     <a class="brand" href="#home"><span class="mark" aria-hidden="true">✳&#xfe0e;</span><span>CHICAGO <small>FOOD INSPECTIONS</small></span></a>
     <nav aria-label="Sections">
-      <a href="#story">The story</a>
       <a href="#explore">Explore ZIPs</a>
-      <a href="#conclusions">Conclusions</a>
-      <a href="#methods">About the data</a>
+      <a href="#story">Inspection types</a>
+      <a href="#follow-up">After a fail</a>
+      <a href="#patterns">Context</a>
+      <a href="#methods">Methodology</a>
       <a class="github" href="https://github.com/vmadagiri/chicago-food-inspections">GitHub</a>
     </nav>
   </header>
@@ -43,26 +44,6 @@
       <div class="metric"><span>First scheduled routine visits</span><strong id="total-routine">—</strong><small>Dashboard export</small></div>
       <div class="metric"><span>Chicago routine fail rate</span><strong id="city-rate">—</strong><small>Dashboard export</small></div>
       <div class="metric"><span>Median time to scored follow-up</span><strong id="median-days">—</strong><small>Saved notebook analysis</small></div>
-    </section>
-
-    <section class="section" id="story" aria-labelledby="story-title">
-      <div class="section-top">
-        <h2 id="story-title">Why inspectors visited</h2>
-        <p>Complaint, license, and routine inspections start under different circumstances. A ZIP’s overall fail rate depends in part on the mix of visits it receives.</p>
-      </div>
-      <figure class="panel" id="type-figure">
-        <div class="panel-heading">
-          <h3 id="type-title">Fail rate by inspection type</h3>
-          <div class="exports">
-            <button type="button" data-chart="type" data-format="png" disabled>Save chart<span class="sr-only"> of inspection types</span></button>
-            <button type="button" data-chart="type" data-format="csv" disabled>Download CSV<span class="sr-only"> of inspection types</span></button>
-          </div>
-        </div>
-        <p class="chart-context">Scored visits without a re-inspection label · Dashboard export</p>
-        <div id="type-chart" class="chart"></div>
-        <figcaption class="chart-caption" id="type-caption">Compare routine first visits with complaint and license visits. Fail means the City recorded a Fail result at that visit.</figcaption>
-        <details class="chart-data"><summary>Read chart data as a table</summary><div class="table-scroll" id="type-data"></div></details>
-      </figure>
     </section>
 
     <section class="section" id="explore" aria-labelledby="explore-title">
@@ -120,6 +101,26 @@
           </table>
         </div>
       </details>
+    </section>
+
+    <section class="section" id="story" aria-labelledby="story-title">
+      <div class="section-top">
+        <h2 id="story-title">Why inspectors visited</h2>
+        <p>Complaint, license, and routine inspections start under different circumstances. A ZIP’s overall fail rate depends in part on the mix of visits it receives.</p>
+      </div>
+      <figure class="panel" id="type-figure">
+        <div class="panel-heading">
+          <h3 id="type-title">Fail rate by inspection type</h3>
+          <div class="exports">
+            <button type="button" data-chart="type" data-format="png" disabled>Save chart<span class="sr-only"> of inspection types</span></button>
+            <button type="button" data-chart="type" data-format="csv" disabled>Download CSV<span class="sr-only"> of inspection types</span></button>
+          </div>
+        </div>
+        <p class="chart-context">Scored visits without a re-inspection label · Dashboard export</p>
+        <div id="type-chart" class="chart"></div>
+        <figcaption class="chart-caption" id="type-caption">These rates reflect why places are inspected, not how strict inspectors are.</figcaption>
+        <details class="chart-data"><summary>Read chart data as a table</summary><div class="table-scroll" id="type-data"></div></details>
+      </figure>
     </section>
 
     <section class="section" id="follow-up" aria-labelledby="follow-up-title">
@@ -195,7 +196,7 @@
     </section>
 
     <section class="section methods" id="methods" aria-labelledby="methods-title">
-      <div class="section-top"><h2 id="methods-title">About the data</h2></div>
+      <div class="section-top"><h2 id="methods-title">Methodology</h2></div>
       <div class="method-grid">
         <article>
           <h3>Two versions of the evidence</h3>
