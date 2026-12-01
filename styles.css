@@ -166,6 +166,14 @@ nav a { display: inline-flex; align-items: center; min-height: 2.75rem; }
 .chart-context, .chart-caption { color: var(--muted); font-size: .9rem; margin: .6rem 0; }
 .chart-context { font-weight: 650; }
 .chart-caption { margin-top: .8rem; }
+.def-note {
+  margin: .35rem 0 .6rem;
+  padding-left: .6rem;
+  border-left: 3px solid var(--lavender);
+  color: var(--muted);
+  font-size: .8rem;
+  line-height: 1.45;
+}
 .chart { position: relative; min-width: 0; margin-block: .45rem; }
 .chart > svg { display: block; width: 100%; height: auto; }
 
@@ -189,6 +197,19 @@ nav a { display: inline-flex; align-items: center; min-height: 2.75rem; }
 }
 
 .explore-grid { grid-template-columns: minmax(16rem, 19rem) minmax(0, 1fr); align-items: start; }
+.explore-main { display: grid; gap: 1rem; min-width: 0; }
+.map-toggle { display: inline-flex; align-items: center; gap: .5rem; min-height: 2.75rem; font-size: .9rem; font-weight: 700; cursor: pointer; }
+.map-toggle input { width: 1.1rem; height: 1.1rem; min-height: 0; margin: 0; accent-color: var(--accent); }
+#map-chart { max-width: 34rem; margin-inline: auto; }
+#map-chart .map-mark { cursor: pointer; }
+#map-chart .map-mark:hover { stroke: var(--ink); stroke-width: 1.6; }
+.zip-extras { margin-top: .9rem; padding: .8rem .95rem; border-radius: .6rem; background: #f6f6fa; }
+.zip-extras h4 { margin: 0 0 .5rem; font: 800 .95rem Manrope, sans-serif; }
+.zip-extras dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: .5rem 1.25rem; margin: 0; }
+.zip-extras dl > div { display: flex; justify-content: space-between; gap: .75rem; align-items: baseline; border-bottom: 1px solid var(--border); padding-bottom: .3rem; }
+.zip-extras dt { color: var(--muted); font-size: .85rem; }
+.zip-extras-note { margin: .6rem 0 0; color: var(--muted); font-size: .8rem; line-height: 1.45; }
+.zip-extras dd { margin: 0; font-weight: 800; font-size: .9rem; font-variant-numeric: tabular-nums; text-align: right; }
 .control-panel label, .income-control label, .table-actions label { display: block; font-weight: 750; margin-bottom: .35rem; }
 select, input {
   width: 100%;
@@ -200,10 +221,38 @@ select, input {
   background: var(--panel);
 }
 
-.extra-filters, .chart-data { margin-block: .85rem; }
-.chart-data { margin-bottom: 0; font-size: .875rem; }
+.chart-data { margin-block: .85rem 0; font-size: .875rem; }
 summary { font-weight: 750; color: var(--accent); padding-block: .55rem; min-height: 2.75rem; }
-.filter-fields { display: grid; gap: .8rem; margin: .5rem 0 1rem; }
+
+.filters-panel {
+  margin-block: .85rem;
+  border: 1px solid var(--border);
+  border-radius: .55rem;
+  background: #f8f8fb;
+}
+.filters-panel > summary {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  padding: .6rem .75rem;
+  font-size: .9rem;
+  list-style: none;
+}
+.filters-panel > summary::-webkit-details-marker { display: none; }
+.filters-panel > summary::before {
+  content: "";
+  flex: none;
+  width: .45rem;
+  height: .45rem;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform .15s ease;
+}
+.filters-panel[open] > summary::before { transform: rotate(45deg); }
+.filters-panel[open] > summary { border-bottom: 1px solid var(--border); }
+.filters-panel .extra-filters { padding: 0 .75rem; }
+.filter-fields { display: grid; gap: .8rem; margin: .75rem 0 .85rem; }
 .filter-fields button { justify-self: start; }
 .stats { margin: .7rem 0 1rem; display: grid; gap: .46rem; }
 .stats > div { display: flex; justify-content: space-between; gap: .5rem; align-items: baseline; }
@@ -259,6 +308,8 @@ footer {
 
 footer strong { font: 800 1.2rem Manrope, sans-serif; }
 footer p { color: #e1e5ed; margin: .3rem 0 0; }
+footer .footer-disclaimer { flex-basis: 100%; max-width: 52rem; margin: 0; font-size: .8rem; color: #c9cfdb; }
+.method-grid .disclaimer { padding: .7rem .85rem; border-radius: .5rem; background: #f1f0f7; color: var(--ink); font-size: .875rem; }
 .download-error { background: #fbf4e8; padding: .65rem 1rem; }
 
 @media (max-width: 930px) {

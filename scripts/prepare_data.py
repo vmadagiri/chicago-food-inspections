@@ -186,6 +186,43 @@ def zip_summary(zip_code, records, benchmark, rng):
     }
 
 
+MIN_RATE_N = 30
+MIN_YEAR_N = 10
+RECENT_YEARS = [2025, 2026]
+
+
+def rate_or_none(records, minimum=MIN_RATE_N):
+    n = len(records)
+    return (round(100 * records["fail"].mean(), 2) if n >= minimum else None), n
+
+
+def add_zip_extras(zips, df, first, routine):
+    """Add per-ZIP context fields. Rates are None when fewer than MIN_RATE_N visits."""
+    complaints = first[first["kind"].eq("Complaint")].groupby("zip")
+    reinspections = df[df["reinspection"]].groupby("zip").size()
+    city_by_year = routine.groupby("year")["fail"].mean().mul(100)
+    routine_by_zip = routine.groupby("zip")
+    for row in zips:
+        code = row["zip"]
+        complaint = complaints.get_group(code) if code in complaints.groups else first.iloc[0:0]
+        row["complaint_rate"], row["complaint_n"] = rate_or_none(complaint)
+        row["reinspections"] = int(reinspections.get(code, 0))
+
+        records = routine_by_zip.get_group(code)
+        years = []
+        above = 0
+        for year, group in records.groupby("year"):
+            if len(group) < MIN_YEAR_N:
+                continue
+            rate = 100 * group["fail"].mean()
+            years.append({"year": int(year), "inspections": len(group), "rate": round(rate, 2)})
+            above += int(rate > city_by_year[year])
+        row["years"] = years
+        row["years_above"] = above
+        row["rate_2019"], row["n_2019"] = rate_or_none(records[records["year"].eq(2019)])
+        row["rate_recent"], row["n_recent"] = rate_or_none(records[records["year"].isin(RECENT_YEARS)])
+
+
 def aggregation(label, key, records):
     return {label: key, "inspections": len(records), "rate": round(100 * records["fail"].mean(), 2)}
 
@@ -206,6 +243,8 @@ def build_export(df, acs, acs_release, acs_source, retrieved_at):
             "income": item.get("income"),
             "income_moe": item.get("income_moe"),
         })
+
+    add_zip_extras(zips, df, first, routine)
 
     facilities = sorted(routine["facility"].unique().tolist())
     risks = sorted(routine["risk_level"].unique().tolist())

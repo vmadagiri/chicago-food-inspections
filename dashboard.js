@@ -6,7 +6,7 @@ const svgNamespace = "http://www.w3.org/2000/svg";
 const empty = "—";
 const chartViews = new Map();
 const typeOrder = [
-  ["Routine", "Routine canvass"],
+  ["Routine", "Routine (scheduled visit)"],
   ["License", "License"],
   ["Complaint", "Complaint"],
   ["Suspected food poisoning", "Suspected food poisoning"],
@@ -18,6 +18,7 @@ let zipByCode;
 let selectedZip;
 let active;
 let matchingZips = [];
+let zipShapes = null;
 
 function dateLabel(iso) {
   return new Intl.DateTimeFormat("en-US", { dateStyle: "long", timeZone: "UTC" }).format(new Date(iso));
@@ -127,7 +128,7 @@ function showOverview() {
   const complaint = data.inspection_types.find(d => d.kind === "Complaint");
   if (routine && complaint) {
     $("opening-evidence").textContent = `In the dashboard export, ${percent(complaint.rate)} of complaint visits ended in a Fail, compared with ${percent(routine.rate)} of routine first visits. A ZIP’s overall rate can shift simply because it receives a different mix of visits.`;
-    $("type-caption").textContent = `Notice the gap between complaint visits (${percent(complaint.rate)}, ${count(complaint.inspections)} visits) and routine first visits (${percent(routine.rate)}, ${count(routine.inspections)} visits). The groups are selected for different reasons. Fail means the City recorded a Fail result at that visit.`;
+    $("type-caption").textContent = `These rates reflect why places are inspected, not how strict inspectors are. Complaint visits (${percent(complaint.rate)} of ${count(complaint.inspections)}) start with a reported concern; scheduled routine visits (${percent(routine.rate)} of ${count(routine.inspections)}) do not.`;
   }
 }
 
@@ -152,7 +153,7 @@ function showZip() {
   const cityCount = active.zips.reduce((total, d) => total + d.inspections, 0);
   const labels = filterLabels($("facility-filter").value, $("risk-filter").value);
   $("zip-title").textContent = `ZIP ${selectedZip} vs. Chicago`;
-  $("zip-context").textContent = `Routine canvass first inspections · ${labels.join(" · ")}`;
+  $("zip-context").textContent = `First scheduled routine visits · ${labels.join(" · ")}`;
   $("benchmark-label").textContent = active.city_rate == null ? empty : percent(active.city_rate);
   $("city-count").textContent = count(cityCount);
   $("zip-count").textContent = count(row?.inspections ?? 0);
@@ -172,6 +173,7 @@ function showZip() {
     { ...row, label: `ZIP ${selectedZip}`, inspections: row?.inspections ?? 0 },
     { label: "Chicago", rate: active.city_rate, inspections: cityCount },
   ];
+  showZipExtras();
   setChart("zip", {
     title: $("zip-title").textContent,
     subtitle: `Routine first visits · ${labels.join(" · ")}`,
@@ -187,6 +189,35 @@ function showZip() {
   });
 }
 
+// Optional per-ZIP context from newer exports. Any null or missing field is skipped,
+// so older dashboard.json files simply hide the block.
+function showZipExtras() {
+  const row = zipByCode.get(selectedZip) ?? {};
+  const has = value => value !== null && value !== undefined;
+  const rateWithN = (rate, n) => `${percent(rate)}${has(n) ? ` of ${count(n)}` : ""}`;
+  const items = [];
+  if (has(row.complaint_rate)) items.push(["Complaint visits that failed", rateWithN(row.complaint_rate, row.complaint_n)]);
+  if (has(row.reinspections)) items.push(["Re-inspection visits", count(row.reinspections)]);
+  if (has(row.years_above) && row.years?.length) {
+    items.push(["Years above Chicago’s routine rate", `${count(row.years_above)} of ${count(row.years.length)}`]);
+  }
+  if (has(row.rate_2019)) items.push(["2019 routine fail rate", rateWithN(row.rate_2019, row.n_2019)]);
+  if (has(row.rate_recent)) items.push(["2025–26 routine fail rate (provisional)", rateWithN(row.rate_recent, row.n_recent)]);
+
+  const list = $("zip-extras-list");
+  list.replaceChildren(...items.map(([label, value]) => {
+    const item = document.createElement("div");
+    const dt = document.createElement("dt");
+    const dd = document.createElement("dd");
+    dt.textContent = label;
+    dd.textContent = value;
+    item.append(dt, dd);
+    return item;
+  }));
+  $("zip-extras-title").textContent = `More about this ZIP · ${selectedZip}`;
+  $("zip-extras").hidden = !items.length;
+}
+
 function showZipTable() {
   const term = $("table-search").value.trim();
   matchingZips = active.zips.filter(d => d.zip.includes(term)).sort((a, b) => a.zip.localeCompare(b.zip));
@@ -200,9 +231,7 @@ function showZipTable() {
     button.textContent = item.zip;
     button.setAttribute("aria-label", `Compare ZIP ${item.zip} with Chicago`);
     button.addEventListener("click", () => {
-      selectedZip = item.zip;
-      $("zip-select").value = selectedZip;
-      showZip();
+      selectZip(item.zip);
       $("zip-select").focus();
     });
     row.insertCell().append(button);
@@ -218,10 +247,64 @@ function showZipTable() {
   $("table-note").textContent = `${count(matchingZips.length)} of ${count(active.zips.length)} ZIPs with matching visits.`;
 }
 
+function showMap(refocus = false) {
+  const byZip = new Map(active.zips.map(d => [d.zip, d]));
+  const features = zipShapes?.features ?? [];
+  const shapeIds = new Set(features.map(f => f.id));
+  const missing = [...zipByCode.keys()].filter(zip => !shapeIds.has(zip)).sort();
+  const showFlags = $("map-flags").checked;
+  const labels = filterLabels($("facility-filter").value, $("risk-filter").value);
+  $("map-context").textContent = `First scheduled routine visits · ${labels.join(" · ")}`;
+  const missingNote = missing.length
+    ? ` ${missing.map(z => `ZIP ${z}`).join(", ")} ${missing.length === 1 ? "has" : "have"} no boundary on this map but can still be chosen from the list.`
+    : "";
+  const flagNote = showFlags
+    ? " Colors compare each ZIP’s 95% range with the Chicago rate for the same filters. A colored ZIP is a prompt to look closer, not a ranking."
+    : "";
+  $("map-caption").textContent = zipShapes
+    ? `Click a ZIP, or Tab into the map and press Enter, to compare it with Chicago. Gray ZIPs have fewer than 30 matching visits.${flagNote}${missingNote}`
+    : "The ZIP map could not be loaded. Use the ZIP list to choose a ZIP.";
+  const status = row => zipStatus(row);
+  const tableRows = [...zipByCode.keys()].sort().map(zip => {
+    const row = byZip.get(zip);
+    return [zip, count(row?.inspections ?? 0), row ? zipStatus(row) : "No matching visits", shapeIds.has(zip) ? "Yes" : "No"];
+  });
+  setChart("map", {
+    title: "ZIP map",
+    subtitle: labels.join(" · "),
+    filename: "chicago-zip-map",
+    empty: "The ZIP map is unavailable.",
+    rows: features,
+    byZip, selected: selectedZip, showFlags, status,
+    onSelect: (zip, keyboard) => selectZip(zip, keyboard),
+    headers: ["ZIP", "Scored routine visits", "Context", "On map"],
+    table: tableRows,
+    csv: tableRows,
+  });
+  if (refocus) {
+    const shape = $("map-chart").querySelector(`[data-zip="${selectedZip}"]`);
+    if (shape) {
+      $("map-chart").querySelectorAll("[data-tooltip]").forEach(node => node.setAttribute("tabindex", "-1"));
+      shape.setAttribute("tabindex", "0");
+      shape.focus();
+    }
+  }
+}
+
+function selectZip(zip, refocusMap = false) {
+  if (!zipByCode.has(zip)) return;
+  selectedZip = zip;
+  $("zip-select").value = zip;
+  showZip();
+  showMap(refocusMap);
+  showIncome();
+}
+
 function refreshZipFilters() {
   active = sliceFor($("facility-filter").value, $("risk-filter").value);
   showZip();
   showZipTable();
+  showMap();
 }
 
 function showOutcomes() {
@@ -251,14 +334,14 @@ function showTrend() {
   const rows = data.periods.map((d, i) => ({ ...d, provisional: i === data.periods.length - 1 }));
   const peak = rows.reduce((highest, d) => d.rate > highest.rate ? d : highest);
   const last = rows.at(-1);
-  $("trend-caption").textContent = `Compare the ${peak.period} peak (${percent(peak.rate)}) with ${rows[0].period} (${percent(rows[0].rate)}) and ${last.period} (${percent(last.rate)}). The bars show visit volumes over periods of different lengths. The latest period includes provisional months and ends at the export cutoff. Fail means the City recorded a Fail result at that visit.`;
+  $("trend-caption").textContent = `Top: routine fail rate. Compare the ${peak.period} peak (${percent(peak.rate)}) with ${rows[0].period} (${percent(rows[0].rate)}) and ${last.period} (${percent(last.rate)}). Bottom: number of inspections per period; periods cover one or two years. ${last.period} is provisional because it ends at the export cutoff and late results may still post.`;
   setChart("trend", {
     title: "Routine fail rate and inspection volume",
     subtitle: `Dashboard export · Routine first visits through ${dateLabel(data.meta.frozen_through)}`,
     filename: "chicago-routine-time-trend",
     rows,
-    headers: ["Period", "Scored routine visits", "Fail rate (%)", "Includes provisional months"],
-    table: rows.map(d => [d.period, count(d.inspections), percent(d.rate), d.provisional ? "Yes" : "No"]),
+    headers: ["Period", "Scored routine visits", "Fail rate (%)", "Provisional"],
+    table: rows.map(d => [d.provisional ? `${d.period} (provisional)` : d.period, count(d.inspections), percent(d.rate), d.provisional ? "Yes" : "No"]),
     csv: rows.map(d => [d.period, d.inspections, d.rate, d.provisional ? "Yes" : "No"]),
   });
 }
@@ -277,32 +360,66 @@ function linearFit(rows) {
   }));
 }
 
-function showIncome() {
-  const facility = $("income-facility").value;
-  const facilityLabel = filterLabels(facility, "All")[0];
-  const rows = sliceFor(facility, "All").zips.map(d => {
+// Share of ZIP-to-ZIP variation in fail rate explained by a straight-line fit on income.
+function rSquared(rows) {
+  if (rows.length < 3) return null;
+  const xMean = rows.reduce((sum, d) => sum + d.income, 0) / rows.length;
+  const yMean = rows.reduce((sum, d) => sum + d.rate, 0) / rows.length;
+  let sxy = 0, sxx = 0, syy = 0;
+  for (const d of rows) {
+    sxy += (d.income - xMean) * (d.rate - yMean);
+    sxx += (d.income - xMean) ** 2;
+    syy += (d.rate - yMean) ** 2;
+  }
+  return sxx && syy ? (sxy * sxy) / (sxx * syy) : null;
+}
+
+function incomeRows(facility) {
+  return sliceFor(facility, "All").zips.map(d => {
     const { income, income_moe } = zipByCode.get(d.zip);
     return { ...d, income, income_moe };
   }).filter(d => d.inspections >= 30 && d.income > 0);
+}
+
+function showIncome() {
+  const facility = $("income-facility").value;
+  const facilityLabel = filterLabels(facility, "All")[0];
+  const slice = sliceFor(facility, "All");
+  const rows = incomeRows(facility);
   const fit = linearFit(rows);
+  const r2 = rSquared(rows);
   const sample = rows.reduce((sum, d) => sum + d.inspections, 0);
   const releaseNote = data.meta.acs_release
     ? `Census income source: ${data.meta.acs_release}.`
     : "The bundled income release was not recorded.";
   let fitNote = "A fit requires at least three ZIPs and variation in income.";
-  if (fit.length) {
+  if (fit.length && r2 != null) {
     const change = 10000 * (fit[1].rate - fit[0].rate) / (fit[1].income - fit[0].income);
     const direction = change < 0 ? "lower" : "higher";
     const changeText = Math.abs(change) < .05 ? "nearly flat" : `${Math.abs(change).toFixed(1)} percentage points ${direction} per $10,000 of income`;
-    fitNote = `The fitted fail rate is ${changeText}. Each ZIP has equal weight in the fit.`;
+    fitNote = `Income explains about ${Math.round(100 * r2)}% of ZIP-to-ZIP variation (${count(rows.length)} ZIPs). The fitted fail rate is ${changeText}; each ZIP has equal weight.`;
   }
-  $("income-caption").textContent = `${count(rows.length)} ZIPs and ${count(sample)} routine visits. ZIPs need at least 30 visits and a matched income estimate. ${fitNote} Hover or use Tab and the arrow keys to read a dot’s ZIP and range. Income describes residents and the association is descriptive. Fail means the City recorded a Fail result at that visit. ${releaseNote}`;
+  let restaurantNote = "";
+  if (facility !== "Restaurant" && data.facilities.includes("Restaurant")) {
+    const restaurantR2 = rSquared(incomeRows("Restaurant"));
+    if (restaurantR2 != null && r2 != null && restaurantR2 < r2) {
+      restaurantNote = ` The pattern is weaker within restaurants alone (about ${Math.round(100 * restaurantR2)}%).`;
+    }
+  } else if (facility === "Restaurant") {
+    const allR2 = rSquared(incomeRows("All"));
+    if (allR2 != null && r2 != null && r2 < allR2) restaurantNote = ` That is weaker than across all facilities (about ${Math.round(100 * allR2)}%).`;
+  }
+  const plotted = rows.some(d => d.zip === selectedZip);
+  const selectedNote = plotted
+    ? `ZIP ${selectedZip} is outlined.`
+    : `ZIP ${selectedZip} is not plotted (it needs at least 30 visits and a matched income estimate).`;
+  $("income-caption").textContent = `${fitNote}${restaurantNote} This is an association, not a cause: income describes residents, not the businesses inspected. ${selectedNote} ${count(sample)} routine visits; ZIPs need at least 30 visits and a matched income estimate. ${releaseNote}`;
   setChart("income", {
     title: "ZIP income and routine fail rate",
-    subtitle: `Dashboard export · ${facilityLabel} · ${count(rows.length)} eligible ZIPs`,
+    subtitle: `Dashboard export · ${facilityLabel} · ${count(rows.length)} eligible ZIPs${r2 == null ? "" : ` · R² ${r2.toFixed(2)}`}`,
     filename: "chicago-income-and-routine-fail-rate",
     empty: "No ZIPs meet the chart criteria.",
-    rows, fit,
+    rows, fit, selected: selectedZip, cityRate: slice.city_rate,
     headers: ["ZIP", "Facility", "Income (USD)", "Census income margin of error (USD)", "Scored routine visits", "Fail rate (%)", "95% low (%)", "95% high (%)"],
     table: rows.map(d => [
       d.zip, facilityLabel, money(d.income), d.income_moe == null ? empty : money(d.income_moe),
@@ -428,9 +545,14 @@ function attachDownloads() {
 
 async function init() {
   try {
+    const shapesRequest = fetch("./data/chicago_zips.geojson")
+      .then(reply => reply.ok ? reply.json() : null)
+      .catch(() => null);
     const response = await fetch("./data/dashboard.json");
     if (!response.ok) throw new Error(`Data response: ${response.status}`);
     data = await response.json();
+    zipShapes = await shapesRequest;
+    if (!zipShapes?.features) console.warn("ZIP boundaries unavailable; the map is hidden.");
     if (!data.slices || !data.zips?.length || !window.d3) throw new Error("Dashboard assets are incomplete.");
 
     zipByCode = new Map(data.zips.map(d => [d.zip, d]));
@@ -444,10 +566,7 @@ async function init() {
     $("zip-select").value = selectedZip;
     $("reset-filters").disabled = false;
     $("table-search").disabled = false;
-    $("zip-select").addEventListener("change", event => {
-      selectedZip = event.target.value;
-      showZip();
-    });
+    $("zip-select").addEventListener("change", event => selectZip(event.target.value));
     ["facility-filter", "risk-filter"].forEach(id => $(id).addEventListener("change", refreshZipFilters));
     $("reset-filters").addEventListener("click", () => {
       $("facility-filter").value = "All";
@@ -456,6 +575,8 @@ async function init() {
     });
     $("table-search").addEventListener("input", showZipTable);
     $("income-facility").addEventListener("change", showIncome);
+    $("map-flags").disabled = false;
+    $("map-flags").addEventListener("change", () => showMap());
 
     showOverview();
     showTypes();

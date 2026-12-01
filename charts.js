@@ -50,26 +50,27 @@ function rateAxis(svg, x, left, bottom, height, compact) {
 function drawTypes(svg, width, rows) {
   const left = 14;
   const right = width - 16;
-  const bottom = 277;
+  // Compact layout: about 210px tall so the type chart stays a supporting view.
+  const bottom = 160;
   const x = d3.scaleLinear([0, Math.min(100, Math.max(40, d3.max(rows, d => d.rate) + 5))], [left, right]).nice();
-  const bands = d3.scaleBand(rows.map(d => d.label), [8, bottom - 12]).paddingInner(.25);
-  rateAxis(svg, x, left, bottom, bottom - 8, width < 430);
+  const bands = d3.scaleBand(rows.map(d => d.label), [2, bottom - 4]).paddingInner(.12);
+  rateAxis(svg, x, left, bottom, bottom - 2, width < 430);
 
   const bars = svg.selectAll(".type-mark").data(rows, d => d.label).join("g")
     .attr("class", "type-mark").attr("transform", d => `translate(0,${bands(d.label)})`);
   mark(bars, d => `${d.label}. ${percent(d.rate)} failed out of ${count(d.inspections)} scored visits.`);
   bars.append("rect").attr("x", left - 3).attr("y", 0)
-    .attr("width", right - left + 6).attr("height", 40).attr("fill", "transparent").attr("class", "mark-hit");
-  bars.append("rect").attr("x", left).attr("y", 25).attr("height", 13).attr("rx", 3)
+    .attr("width", right - left + 6).attr("height", 27).attr("fill", "transparent").attr("class", "mark-hit");
+  bars.append("rect").attr("x", left).attr("y", 15).attr("height", 9).attr("rx", 2)
     .attr("width", d => x(d.rate) - x(0))
     .attr("fill", d => d.kind === "Routine" ? lavender : lightLavender);
   bars.each(function (d) {
     const group = d3.select(this);
-    text(group, left, 15, d.label, { bold: true, size: width < 390 ? 11 : 13 });
-    text(group, right, 15, `${percent(d.rate)} · ${count(d.inspections)} visits`,
-      { anchor: "end", size: width < 390 ? 11 : 13 });
+    text(group, left, 11, d.label, { bold: true, size: width < 390 ? 10 : 11.5 });
+    text(group, right, 11, `${percent(d.rate)} · ${count(d.inspections)} visits`,
+      { anchor: "end", size: width < 390 ? 10 : 11.5 });
   });
-  return 329;
+  return 210;
 }
 
 function drawZip(svg, width, rows) {
@@ -154,17 +155,21 @@ function drawTrend(svg, width, rows) {
     .attr("x", d => xCenter(d) - x.step() / 2).attr("y", 26)
     .attr("width", x.step()).attr("height", lowerBottom - 26).attr("fill", "#f8f1e4");
   text(svg, left, 17, "Routine fail rate (%)", { bold: true });
-  text(svg, left, 202, "Scored routine inspections (visits)", { bold: true, size: 12 });
+  text(svg, left, 202, "Inspections per period (scored routine visits)", { bold: true, size: 12 });
   axis(svg, d3.axisLeft(y).ticks(4).tickFormat(v => `${v}%`).tickSize(left - right), left, 0);
   axis(svg, d3.axisLeft(volume).ticks(3).tickFormat(d3.format("~s")).tickSize(left - right), left, 0);
   axis(svg, d3.axisBottom(x).tickSize(0).tickPadding(8), 0, lowerBottom);
   text(svg, (left + right) / 2, 353, "Inspection period (years)", { anchor: "middle", bold: true, size: 12 });
-  text(svg, left, 378, "Shaded period includes provisional months", { color: muted, size: 11 });
+  rows.filter(d => d.provisional).forEach(d => {
+    text(svg, xCenter(d), 40, "Provisional", { anchor: "middle", color: gold, size: 10, bold: true });
+    text(svg, xCenter(d), lowerBottom + 30, "provisional", { anchor: "middle", color: gold, size: 9.5 });
+  });
+  text(svg, left, 378, "Shaded 2025–26 period is provisional: recent results may still post", { color: muted, size: 11 });
 
   svg.append("path").datum(rows).attr("d", d3.line().x(xCenter).y(d => y(d.rate)))
     .attr("fill", "none").attr("stroke", lavender).attr("stroke-width", 2.5);
   const periods = svg.selectAll(".trend-mark").data(rows, d => d.period).join("g").attr("class", "trend-mark");
-  mark(periods, d => `${d.period}. ${percent(d.rate)} failed out of ${count(d.inspections)} routine visits.${d.provisional ? " Includes provisional months." : ""}`);
+  mark(periods, d => `${d.period}${d.provisional ? " (provisional)" : ""}. ${percent(d.rate)} failed out of ${count(d.inspections)} routine visits.`);
   periods.append("rect").attr("x", d => xCenter(d) - x.step() / 2).attr("y", 29)
     .attr("width", x.step()).attr("height", lowerBottom - 29).attr("fill", "transparent").attr("class", "mark-hit");
   periods.append("rect").attr("x", d => x(d.period)).attr("y", d => volume(d.inspections))
@@ -182,41 +187,130 @@ function drawTrend(svg, width, rows) {
   return 389;
 }
 
-function drawIncome(svg, width, rows, fit) {
+function drawIncome(svg, width, rows, fit, model = {}) {
   const left = 43;
   const right = width - 17;
   const top = 31;
   const bottom = 280;
+  const cityRate = model.cityRate;
   const x = d3.scaleLinear(d3.extent(rows, d => d.income), [left + 9, right - 9]).nice();
-  const yMax = Math.max(42, d3.max(rows, d => d.rate) + 4, d3.max(fit, d => d.rate) ?? 0);
+  const yMax = Math.max(42, d3.max(rows, d => d.rate) + 4, d3.max(fit, d => d.rate) ?? 0, (cityRate ?? 0) + 4);
   const y = d3.scaleLinear([0, Math.min(100, yMax)], [bottom, top]).nice();
   const size = d3.scaleSqrt([0, d3.max(rows, d => d.inspections)], [3, 9]);
   text(svg, left, 17, "Routine fail rate (%)", { bold: true });
   axis(svg, d3.axisLeft(y).ticks(5).tickFormat(v => `${v}%`).tickSize(left - right), left, 0);
   axis(svg, d3.axisBottom(x).ticks(width < 390 ? 3 : 5).tickFormat(v => `$${d3.format("~s")(v)}`).tickPadding(7), 0, bottom);
   text(svg, (left + right) / 2, 326, "Median household income (US dollars)", { anchor: "middle", bold: true, size: 12 });
-  text(svg, left, 349, "Larger dots represent more visits", { color: muted, size: 11 });
+  const legend = ["Larger dots represent more visits"];
+  if (cityRate != null) {
+    svg.append("line").attr("class", "city-line")
+      .attr("x1", left).attr("x2", right).attr("y1", y(cityRate)).attr("y2", y(cityRate))
+      .attr("stroke", ink).attr("stroke-opacity", .7).attr("stroke-dasharray", "3 4").attr("stroke-width", 1.3);
+    legend.push(`Dashed line shows the citywide routine fail rate (${percent(cityRate)})`);
+  }
   if (fit.length) {
     svg.append("path").datum(fit)
       .attr("d", d3.line().x(d => x(d.income)).y(d => y(Math.max(0, Math.min(100, d.rate)))))
-      .attr("stroke", gold).attr("stroke-dasharray", "5 4").attr("stroke-width", 1.8).attr("fill", "none");
-    text(svg, left, 369, "Dashed line shows the ZIP-level linear fit", { color: muted, size: 11 });
+      .attr("stroke", gold).attr("stroke-width", 1.8).attr("fill", "none");
+    legend.push("Gold line shows the ZIP-level linear fit");
   }
+  if (rows.some(d => d.zip === model.selected)) legend.push(`Outlined dot is the selected ZIP, ${model.selected}`);
+  legend.forEach((line, index) => text(svg, left, 349 + index * 19, line, { color: muted, size: 11 }));
 
-  const points = svg.selectAll(".income-mark").data(rows, d => d.zip).join("g")
+  const ordered = [...rows].sort((a, b) => (a.zip === model.selected) - (b.zip === model.selected));
+  const points = svg.selectAll(".income-mark").data(ordered, d => d.zip).join("g")
     .attr("class", "income-mark").attr("transform", d => `translate(${x(d.income)},${y(d.rate)})`);
   mark(points, d => {
     const margin = d.income_moe == null ? "" : ` ± ${money(d.income_moe)} Census margin of error`;
-    return `ZIP ${d.zip}. Income ${money(d.income)}${margin}. ${percent(d.rate)} failed, 95% range ${range(d)}, ${count(d.inspections)} visits.`;
+    const chosen = d.zip === model.selected ? " Selected ZIP." : "";
+    return `ZIP ${d.zip}.${chosen} Income ${money(d.income)}${margin}. ${percent(d.rate)} failed, 95% range ${range(d)}, ${count(d.inspections)} visits.`;
   });
   points.append("circle").attr("r", d => Math.max(size(d.inspections), 8))
     .attr("fill", "transparent").attr("class", "mark-hit");
-  points.append("circle").attr("r", d => size(d.inspections))
-    .attr("fill", lavender).attr("fill-opacity", .81).attr("stroke", "white").attr("stroke-width", 1.2);
-  return 382;
+  points.append("circle").attr("r", d => size(d.inspections) + (d.zip === model.selected ? 2 : 0))
+    .attr("fill", d => d.zip === model.selected ? "#efc46f" : lavender)
+    .attr("fill-opacity", d => d.zip === model.selected ? 1 : .72)
+    .attr("stroke", d => d.zip === model.selected ? ink : "white")
+    .attr("stroke-width", d => d.zip === model.selected ? 2.2 : 1.1);
+  points.append("text").attr("class", "point-label")
+    .attr("x", d => size(d.inspections) + 2.5).attr("y", 3)
+    .attr("font-size", d => d.zip === model.selected ? 11 : width < 500 ? 7.5 : 8.5)
+    .attr("font-weight", d => d.zip === model.selected ? 800 : 400)
+    .attr("fill", d => d.zip === model.selected ? ink : muted)
+    .attr("fill-opacity", d => d.zip === model.selected ? 1 : .8)
+    .attr("pointer-events", "none")
+    .text(d => d.zip);
+  return 349 + legend.length * 19;
 }
 
-const renderers = { type: drawTypes, zip: drawZip, outcome: drawOutcomes, trend: drawTrend, income: drawIncome };
+export const mapColors = {
+  neutral: "#c9c8e2",
+  low: "#e3e3e6",
+  selected: "#efc46f",
+  above: "#c99484",
+  within: "#d9d7e6",
+  below: "#8fb0aa",
+};
+
+function mapFill(row, model) {
+  if (!row || row.inspections < 30) return mapColors.low;
+  if (!model.showFlags) return mapColors.neutral;
+  return mapColors[row.flag] ?? mapColors.neutral;
+}
+
+function drawMap(svg, width, rows, _fit, model) {
+  const mapHeight = Math.min(Math.round(width * 1.12), 560);
+  const geo = { type: "FeatureCollection", features: rows };
+  const projection = d3.geoMercator().fitExtent([[6, 6], [width - 6, mapHeight - 6]], geo);
+  const path = d3.geoPath(projection);
+  const byZip = model.byZip;
+  const ordered = [...rows].sort((a, b) => (a.id === model.selected) - (b.id === model.selected));
+  const shapes = svg.selectAll(".map-mark").data(ordered, d => d.id).join("path")
+    .attr("class", "map-mark mark-hit")
+    .attr("data-zip", d => d.id)
+    .attr("d", path)
+    .attr("fill", d => d.id === model.selected ? mapColors.selected : mapFill(byZip.get(d.id), model))
+    .attr("stroke", d => d.id === model.selected ? ink : "#fff")
+    .attr("stroke-width", d => d.id === model.selected ? 2.4 : .8)
+    .attr("stroke-linejoin", "round");
+  mark(shapes, d => {
+    const row = byZip.get(d.id);
+    const chosen = d.id === model.selected ? " Selected." : " Press Enter to select.";
+    if (!row) return `ZIP ${d.id}. No matching routine visits.${chosen}`;
+    const status = row.inspections < 30 ? "low count" : model.showFlags ? model.status(row).toLowerCase() : `${percent(row.rate)} failed`;
+    return `ZIP ${d.id}. ${count(row.inspections)} visits, ${status}.${chosen}`;
+  });
+  if (model.onSelect) {
+    shapes.on("click.select", (event, d) => model.onSelect(d.id, false))
+      .on("keydown.select", (event, d) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          model.onSelect(d.id, true);
+        }
+      });
+  }
+
+  const legend = [["Selected ZIP", mapColors.selected]];
+  if (model.showFlags) {
+    legend.push(["Range above Chicago", mapColors.above], ["Overlaps Chicago", mapColors.within], ["Range below Chicago", mapColors.below]);
+  } else {
+    legend.push(["30+ visits", mapColors.neutral]);
+  }
+  legend.push(["Fewer than 30 visits", mapColors.low]);
+  let x = 8;
+  let y = mapHeight + 16;
+  legend.forEach(([label, color]) => {
+    const itemWidth = 22 + label.length * 6.2;
+    if (x + itemWidth > width - 8) { x = 8; y += 20; }
+    svg.append("rect").attr("x", x).attr("y", y - 9).attr("width", 12).attr("height", 12).attr("rx", 2)
+      .attr("fill", color).attr("stroke", label === "Selected ZIP" ? ink : "#9aa3b2").attr("stroke-width", 1);
+    text(svg, x + 17, y + 1, label, { color: muted, size: 10.5 });
+    x += itemWidth + 10;
+  });
+  return y + 14;
+}
+
+const renderers = { type: drawTypes, zip: drawZip, outcome: drawOutcomes, trend: drawTrend, income: drawIncome, map: drawMap };
 
 export function drawChart(key, svgNode, width, model) {
   const svg = d3.select(svgNode);
@@ -224,7 +318,7 @@ export function drawChart(key, svgNode, width, model) {
   svg.append("title").text(model.title);
   svg.attr("font-family", "Arial, sans-serif").attr("role", "group")
     .attr("aria-label", model.title + (model.rows.length ? ". Use arrow keys to explore chart marks." : ""));
-  const height = model.rows.length ? renderers[key](svg, width, model.rows, model.fit) : 104;
+  const height = model.rows.length ? renderers[key](svg, width, model.rows, model.fit, model) : 104;
   if (!model.rows.length) {
     text(svg, width / 2, 55, model.empty, { anchor: "middle", color: muted, size: 12 });
   }
