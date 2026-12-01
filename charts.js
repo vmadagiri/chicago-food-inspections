@@ -155,17 +155,21 @@ function drawTrend(svg, width, rows) {
     .attr("x", d => xCenter(d) - x.step() / 2).attr("y", 26)
     .attr("width", x.step()).attr("height", lowerBottom - 26).attr("fill", "#f8f1e4");
   text(svg, left, 17, "Routine fail rate (%)", { bold: true });
-  text(svg, left, 202, "Scored routine inspections (visits)", { bold: true, size: 12 });
+  text(svg, left, 202, "Inspections per period (scored routine visits)", { bold: true, size: 12 });
   axis(svg, d3.axisLeft(y).ticks(4).tickFormat(v => `${v}%`).tickSize(left - right), left, 0);
   axis(svg, d3.axisLeft(volume).ticks(3).tickFormat(d3.format("~s")).tickSize(left - right), left, 0);
   axis(svg, d3.axisBottom(x).tickSize(0).tickPadding(8), 0, lowerBottom);
   text(svg, (left + right) / 2, 353, "Inspection period (years)", { anchor: "middle", bold: true, size: 12 });
-  text(svg, left, 378, "Shaded period includes provisional months", { color: muted, size: 11 });
+  rows.filter(d => d.provisional).forEach(d => {
+    text(svg, xCenter(d), 40, "Provisional", { anchor: "middle", color: gold, size: 10, bold: true });
+    text(svg, xCenter(d), lowerBottom + 30, "provisional", { anchor: "middle", color: gold, size: 9.5 });
+  });
+  text(svg, left, 378, "Shaded 2025–26 period is provisional: recent results may still post", { color: muted, size: 11 });
 
   svg.append("path").datum(rows).attr("d", d3.line().x(xCenter).y(d => y(d.rate)))
     .attr("fill", "none").attr("stroke", lavender).attr("stroke-width", 2.5);
   const periods = svg.selectAll(".trend-mark").data(rows, d => d.period).join("g").attr("class", "trend-mark");
-  mark(periods, d => `${d.period}. ${percent(d.rate)} failed out of ${count(d.inspections)} routine visits.${d.provisional ? " Includes provisional months." : ""}`);
+  mark(periods, d => `${d.period}${d.provisional ? " (provisional)" : ""}. ${percent(d.rate)} failed out of ${count(d.inspections)} routine visits.`);
   periods.append("rect").attr("x", d => xCenter(d) - x.step() / 2).attr("y", 29)
     .attr("width", x.step()).attr("height", lowerBottom - 29).attr("fill", "transparent").attr("class", "mark-hit");
   periods.append("rect").attr("x", d => x(d.period)).attr("y", d => volume(d.inspections))

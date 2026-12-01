@@ -251,14 +251,14 @@ function showTrend() {
   const rows = data.periods.map((d, i) => ({ ...d, provisional: i === data.periods.length - 1 }));
   const peak = rows.reduce((highest, d) => d.rate > highest.rate ? d : highest);
   const last = rows.at(-1);
-  $("trend-caption").textContent = `Compare the ${peak.period} peak (${percent(peak.rate)}) with ${rows[0].period} (${percent(rows[0].rate)}) and ${last.period} (${percent(last.rate)}). The bars show visit volumes over periods of different lengths. The latest period includes provisional months and ends at the export cutoff.`;
+  $("trend-caption").textContent = `Top: routine fail rate. Compare the ${peak.period} peak (${percent(peak.rate)}) with ${rows[0].period} (${percent(rows[0].rate)}) and ${last.period} (${percent(last.rate)}). Bottom: number of inspections per period; periods cover one or two years. ${last.period} is provisional because it ends at the export cutoff and late results may still post.`;
   setChart("trend", {
     title: "Routine fail rate and inspection volume",
     subtitle: `Dashboard export · Routine first visits through ${dateLabel(data.meta.frozen_through)}`,
     filename: "chicago-routine-time-trend",
     rows,
-    headers: ["Period", "Scored routine visits", "Fail rate (%)", "Includes provisional months"],
-    table: rows.map(d => [d.period, count(d.inspections), percent(d.rate), d.provisional ? "Yes" : "No"]),
+    headers: ["Period", "Scored routine visits", "Fail rate (%)", "Provisional"],
+    table: rows.map(d => [d.provisional ? `${d.period} (provisional)` : d.period, count(d.inspections), percent(d.rate), d.provisional ? "Yes" : "No"]),
     csv: rows.map(d => [d.period, d.inspections, d.rate, d.provisional ? "Yes" : "No"]),
   });
 }
