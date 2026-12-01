@@ -6,7 +6,7 @@
 ![D3.js](https://img.shields.io/badge/D3.js-F9A03C?style=for-the-badge&logo=d3.js&logoColor=white)
 ![Python](https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white)
 
-## 👋 About the Project
+## About the Project
 
 Is a higher food inspection failure rate always a sign of poorer food safety? Not necessarily.
 
@@ -14,7 +14,7 @@ Is a higher food inspection failure rate always a sign of poorer food safety? No
 
 Built for **CS 5764: Information Visualization at Virginia Tech**, this project turns real government data into an accessible, interactive data story.
 
-### [🚀 Explore the Live Dashboard](https://vmadagiri.github.io/chicago-food-inspections/)
+### [Explore the Live Dashboard](https://vmadagiri.github.io/chicago-food-inspections/)
 
 No downloads or installations needed. Just click and explore!
 
@@ -51,7 +51,7 @@ Explore all 62 ZIP codes, filter by facility type and risk level, interact with 
 - **Follow-ups are encouraging:** 88.2% of scored first re-inspections resulted in a pass or conditional pass.
 - **Correlation isn't causation:** Household income provides additional context but does not establish the cause of inspection failures.
 
-## 🛠️ Built With
+## Built With
 
 - **Python & Pandas** — Data cleaning and statistical analysis
 - **D3.js** — Five interactive SVG visualizations
@@ -87,17 +87,16 @@ For more details, explore our [Analysis Notebook](notebooks/chicago_inspections_
 | `scripts/` | Data preparation |
 | `vendor/` | Bundled libraries and fonts |
 
-## ✅ Testing
+## Testing
 
 The documented validation includes 158 automated browser tests and 2,480 ZIP and filter comparisons, covering accessibility, responsive layouts, data exports, and interactive functionality.
 
 See [TESTING.md](TESTING.md) for detailed results and limitations.
 
-## 👩‍💻 Meet the Team
 
 **Virginia Tech | CS 5764 — Information Visualization**
 
-- [Vaishnavi Madagiri](https://github.com/vmadagiri)
+- Vaishnavi Madagiri
 - Nikhitha Khasnavis
 - Gayatri Kamtala
 
