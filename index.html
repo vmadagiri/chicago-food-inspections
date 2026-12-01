@@ -55,12 +55,14 @@
         <div class="panel control-panel">
           <label for="zip-select">Choose a ZIP code</label>
           <select id="zip-select" disabled><option>Loading ZIPs…</option></select>
-          <details class="extra-filters">
-            <summary>Filter by facility and risk</summary>
-            <div class="filter-fields">
-              <div><label for="facility-filter">Facility type</label><select id="facility-filter" disabled><option value="All">All facilities</option></select></div>
-              <div><label for="risk-filter">Risk level</label><select id="risk-filter" disabled><option value="All">All risk levels</option></select></div>
-              <button id="reset-filters" type="button" disabled>Reset filters</button>
+          <details class="filters-panel">
+            <summary>Filter by facility type or risk level</summary>
+            <div class="extra-filters">
+              <div class="filter-fields">
+                <div><label for="facility-filter">Facility type</label><select id="facility-filter" disabled><option value="All">All facilities</option></select></div>
+                <div><label for="risk-filter">Risk level</label><select id="risk-filter" disabled><option value="All">All risk levels</option></select></div>
+                <button id="reset-filters" type="button" disabled>Reset filters</button>
+              </div>
             </div>
           </details>
           <dl class="stats">
