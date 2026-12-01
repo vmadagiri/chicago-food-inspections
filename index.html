@@ -83,13 +83,14 @@
           </div>
           <p class="chart-context" id="zip-context">First scheduled routine visits · Dashboard export</p>
           <div id="zip-chart" class="chart"></div>
-          <figcaption class="chart-caption" id="zip-caption">Compare the ZIP’s 95% range with the Chicago benchmark. A range that crosses the benchmark provides limited evidence of a difference. Fail means the City recorded a Fail result at that visit.</figcaption>
+          <figcaption class="chart-caption" id="zip-caption">Compare the ZIP’s 95% range with the Chicago benchmark. A range that crosses the benchmark provides limited evidence of a difference.</figcaption>
+          <p class="def-note">Fail = at least one violation recorded at that visit. It is not a measure of illness or overall safety.</p>
           <details class="chart-data"><summary>Read chart data as a table</summary><div class="table-scroll" id="zip-data"></div></details>
         </figure>
       </div>
       <details class="panel table-panel" id="zip-browser">
         <summary>Browse all ZIP comparisons</summary>
-        <p class="chart-caption">ZIPs are listed in numeric order. Counts and ranges reflect the active facility and risk filters. The saved notebook’s facility-mix check changed one of 59 flags for its own data. These dashboard ZIPs can be explored using the facility filter.</p>
+        <p class="chart-caption">ZIPs are listed in numeric order. Counts and ranges reflect the active facility and risk filters. Flags were checked for facility mix; adjusting changed only 1 of 59 flags. Use the facility filter to explore a single facility type.</p>
         <div class="table-actions">
           <div><label for="table-search">Find a ZIP</label><input id="table-search" inputmode="numeric" maxlength="5" disabled></div>
           <button type="button" id="download-csv" disabled>Download matching ZIPs (CSV)</button>
@@ -121,6 +122,7 @@
         <p class="chart-context">Scored visits without a re-inspection label · Dashboard export</p>
         <div id="type-chart" class="chart"></div>
         <figcaption class="chart-caption" id="type-caption">These rates reflect why places are inspected, not how strict inspectors are.</figcaption>
+        <p class="def-note">Fail = at least one violation recorded at that visit. It is not a measure of illness or overall safety.</p>
         <details class="chart-data"><summary>Read chart data as a table</summary><div class="table-scroll" id="type-data"></div></details>
       </figure>
     </section>
@@ -141,7 +143,8 @@
           </div>
           <p class="chart-context">Saved notebook analysis · First recorded follow-ups with a scored result</p>
           <div id="outcome-chart" class="chart"></div>
-          <figcaption class="chart-caption">Read the pass and conditional-pass slices together to see how often the next scored visit ended in either outcome. Fail again means the City recorded another Fail at that visit.</figcaption>
+          <figcaption class="chart-caption">Read the pass and conditional-pass slices together to see how often the next scored visit ended in either outcome.</figcaption>
+          <p class="def-note">Fail = at least one violation recorded at that visit. It is not a measure of illness or overall safety.</p>
           <details class="chart-data"><summary>Read chart data as a table</summary><div class="table-scroll" id="outcome-data"></div></details>
         </figure>
         <aside class="narrative-card" aria-labelledby="follow-up-cohort-title">
@@ -166,6 +169,7 @@
           <p class="chart-context">First routine visits · Dashboard export</p>
           <div id="trend-chart" class="chart"></div>
           <figcaption class="chart-caption" id="trend-caption"></figcaption>
+          <p class="def-note">Fail = at least one violation recorded at that visit. It is not a measure of illness or overall safety.</p>
           <details class="chart-data"><summary>Read chart data as a table</summary><div class="table-scroll" id="trend-data"></div></details>
         </figure>
         <figure class="panel" id="income-figure">
@@ -183,6 +187,7 @@
           </div>
           <div id="income-chart" class="chart"></div>
           <figcaption class="chart-caption" id="income-caption" aria-live="polite"></figcaption>
+          <p class="def-note">Fail = at least one violation recorded at that visit. It is not a measure of illness or overall safety.</p>
           <details class="chart-data"><summary>Read chart data as a table</summary><div class="table-scroll" id="income-data"></div></details>
         </figure>
       </div>
@@ -223,7 +228,7 @@
         <article>
           <h3>Interpretation and timing</h3>
           <p>Inspections are selected for different reasons, and Fail records violations at a single visit. Illness, inspector bias, and lasting business safety cannot be inferred from these charts. The last four months of the study window are treated as provisional because results may post late. Changes to inspection methods after 2018 are unknown.</p>
-          <p>Source: City of Chicago Food Inspections. The City of Chicago does not guarantee the accuracy or completeness of the data.</p>
+          <p class="disclaimer">Source: City of Chicago Food Inspections. The City of Chicago makes no guarantee that this data is accurate, complete or up to date, and the records may change after this export. The analysis, groupings and conclusions on this page are the dashboard team’s own work and are not endorsed by the City.</p>
         </article>
       </div>
       <div class="source-links">
@@ -237,6 +242,7 @@
   <footer>
     <div><strong>Beyond the Fail Rate.</strong><p>Chicago Food Inspections Dashboard · Information Visualization</p></div>
     <div>Nikhitha Khasnavis, Gayatri Kamtala, and Vaishnavi Madagiri</div>
+    <p class="footer-disclaimer">Data: City of Chicago Food Inspections. The City does not guarantee the data’s accuracy, completeness or timeliness. This analysis is the team’s own and does not represent the City of Chicago.</p>
   </footer>
   <div id="download-status" class="sr-only" role="status"></div>
 </body>

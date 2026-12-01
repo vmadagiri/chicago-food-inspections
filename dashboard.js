@@ -251,7 +251,7 @@ function showTrend() {
   const rows = data.periods.map((d, i) => ({ ...d, provisional: i === data.periods.length - 1 }));
   const peak = rows.reduce((highest, d) => d.rate > highest.rate ? d : highest);
   const last = rows.at(-1);
-  $("trend-caption").textContent = `Compare the ${peak.period} peak (${percent(peak.rate)}) with ${rows[0].period} (${percent(rows[0].rate)}) and ${last.period} (${percent(last.rate)}). The bars show visit volumes over periods of different lengths. The latest period includes provisional months and ends at the export cutoff. Fail means the City recorded a Fail result at that visit.`;
+  $("trend-caption").textContent = `Compare the ${peak.period} peak (${percent(peak.rate)}) with ${rows[0].period} (${percent(rows[0].rate)}) and ${last.period} (${percent(last.rate)}). The bars show visit volumes over periods of different lengths. The latest period includes provisional months and ends at the export cutoff.`;
   setChart("trend", {
     title: "Routine fail rate and inspection volume",
     subtitle: `Dashboard export · Routine first visits through ${dateLabel(data.meta.frozen_through)}`,
@@ -296,7 +296,7 @@ function showIncome() {
     const changeText = Math.abs(change) < .05 ? "nearly flat" : `${Math.abs(change).toFixed(1)} percentage points ${direction} per $10,000 of income`;
     fitNote = `The fitted fail rate is ${changeText}. Each ZIP has equal weight in the fit.`;
   }
-  $("income-caption").textContent = `${count(rows.length)} ZIPs and ${count(sample)} routine visits. ZIPs need at least 30 visits and a matched income estimate. ${fitNote} Hover or use Tab and the arrow keys to read a dot’s ZIP and range. Income describes residents and the association is descriptive. Fail means the City recorded a Fail result at that visit. ${releaseNote}`;
+  $("income-caption").textContent = `${count(rows.length)} ZIPs and ${count(sample)} routine visits. ZIPs need at least 30 visits and a matched income estimate. ${fitNote} Hover or use Tab and the arrow keys to read a dot’s ZIP and range. Income describes residents and the association is descriptive. ${releaseNote}`;
   setChart("income", {
     title: "ZIP income and routine fail rate",
     subtitle: `Dashboard export · ${facilityLabel} · ${count(rows.length)} eligible ZIPs`,

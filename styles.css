@@ -166,6 +166,14 @@ nav a { display: inline-flex; align-items: center; min-height: 2.75rem; }
 .chart-context, .chart-caption { color: var(--muted); font-size: .9rem; margin: .6rem 0; }
 .chart-context { font-weight: 650; }
 .chart-caption { margin-top: .8rem; }
+.def-note {
+  margin: .35rem 0 .6rem;
+  padding-left: .6rem;
+  border-left: 3px solid var(--lavender);
+  color: var(--muted);
+  font-size: .8rem;
+  line-height: 1.45;
+}
 .chart { position: relative; min-width: 0; margin-block: .45rem; }
 .chart > svg { display: block; width: 100%; height: auto; }
 
@@ -287,6 +295,8 @@ footer {
 
 footer strong { font: 800 1.2rem Manrope, sans-serif; }
 footer p { color: #e1e5ed; margin: .3rem 0 0; }
+footer .footer-disclaimer { flex-basis: 100%; max-width: 52rem; margin: 0; font-size: .8rem; color: #c9cfdb; }
+.method-grid .disclaimer { padding: .7rem .85rem; border-radius: .5rem; background: #f1f0f7; color: var(--ink); font-size: .875rem; }
 .download-error { background: #fbf4e8; padding: .65rem 1rem; }
 
 @media (max-width: 930px) {
