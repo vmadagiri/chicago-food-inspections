@@ -200,9 +200,7 @@ function showZipTable() {
     button.textContent = item.zip;
     button.setAttribute("aria-label", `Compare ZIP ${item.zip} with Chicago`);
     button.addEventListener("click", () => {
-      selectedZip = item.zip;
-      $("zip-select").value = selectedZip;
-      showZip();
+      selectZip(item.zip);
       $("zip-select").focus();
     });
     row.insertCell().append(button);
@@ -216,6 +214,14 @@ function showZipTable() {
     cell.textContent = active.zips.length ? "No ZIPs match the search." : "No ZIPs have visits for these filters.";
   }
   $("table-note").textContent = `${count(matchingZips.length)} of ${count(active.zips.length)} ZIPs with matching visits.`;
+}
+
+function selectZip(zip) {
+  if (!zipByCode.has(zip)) return;
+  selectedZip = zip;
+  $("zip-select").value = zip;
+  showZip();
+  showIncome();
 }
 
 function refreshZipFilters() {
@@ -277,32 +283,66 @@ function linearFit(rows) {
   }));
 }
 
-function showIncome() {
-  const facility = $("income-facility").value;
-  const facilityLabel = filterLabels(facility, "All")[0];
-  const rows = sliceFor(facility, "All").zips.map(d => {
+// Share of ZIP-to-ZIP variation in fail rate explained by a straight-line fit on income.
+function rSquared(rows) {
+  if (rows.length < 3) return null;
+  const xMean = rows.reduce((sum, d) => sum + d.income, 0) / rows.length;
+  const yMean = rows.reduce((sum, d) => sum + d.rate, 0) / rows.length;
+  let sxy = 0, sxx = 0, syy = 0;
+  for (const d of rows) {
+    sxy += (d.income - xMean) * (d.rate - yMean);
+    sxx += (d.income - xMean) ** 2;
+    syy += (d.rate - yMean) ** 2;
+  }
+  return sxx && syy ? (sxy * sxy) / (sxx * syy) : null;
+}
+
+function incomeRows(facility) {
+  return sliceFor(facility, "All").zips.map(d => {
     const { income, income_moe } = zipByCode.get(d.zip);
     return { ...d, income, income_moe };
   }).filter(d => d.inspections >= 30 && d.income > 0);
+}
+
+function showIncome() {
+  const facility = $("income-facility").value;
+  const facilityLabel = filterLabels(facility, "All")[0];
+  const slice = sliceFor(facility, "All");
+  const rows = incomeRows(facility);
   const fit = linearFit(rows);
+  const r2 = rSquared(rows);
   const sample = rows.reduce((sum, d) => sum + d.inspections, 0);
   const releaseNote = data.meta.acs_release
     ? `Census income source: ${data.meta.acs_release}.`
     : "The bundled income release was not recorded.";
   let fitNote = "A fit requires at least three ZIPs and variation in income.";
-  if (fit.length) {
+  if (fit.length && r2 != null) {
     const change = 10000 * (fit[1].rate - fit[0].rate) / (fit[1].income - fit[0].income);
     const direction = change < 0 ? "lower" : "higher";
     const changeText = Math.abs(change) < .05 ? "nearly flat" : `${Math.abs(change).toFixed(1)} percentage points ${direction} per $10,000 of income`;
-    fitNote = `The fitted fail rate is ${changeText}. Each ZIP has equal weight in the fit.`;
+    fitNote = `Income explains about ${Math.round(100 * r2)}% of ZIP-to-ZIP variation (${count(rows.length)} ZIPs). The fitted fail rate is ${changeText}; each ZIP has equal weight.`;
   }
-  $("income-caption").textContent = `${count(rows.length)} ZIPs and ${count(sample)} routine visits. ZIPs need at least 30 visits and a matched income estimate. ${fitNote} Hover or use Tab and the arrow keys to read a dot’s ZIP and range. Income describes residents and the association is descriptive. ${releaseNote}`;
+  let restaurantNote = "";
+  if (facility !== "Restaurant" && data.facilities.includes("Restaurant")) {
+    const restaurantR2 = rSquared(incomeRows("Restaurant"));
+    if (restaurantR2 != null && r2 != null && restaurantR2 < r2) {
+      restaurantNote = ` The pattern is weaker within restaurants alone (about ${Math.round(100 * restaurantR2)}%).`;
+    }
+  } else if (facility === "Restaurant") {
+    const allR2 = rSquared(incomeRows("All"));
+    if (allR2 != null && r2 != null && r2 < allR2) restaurantNote = ` That is weaker than across all facilities (about ${Math.round(100 * allR2)}%).`;
+  }
+  const plotted = rows.some(d => d.zip === selectedZip);
+  const selectedNote = plotted
+    ? `ZIP ${selectedZip} is outlined.`
+    : `ZIP ${selectedZip} is not plotted (it needs at least 30 visits and a matched income estimate).`;
+  $("income-caption").textContent = `${fitNote}${restaurantNote} This is an association, not a cause: income describes residents, not the businesses inspected. ${selectedNote} ${count(sample)} routine visits; ZIPs need at least 30 visits and a matched income estimate. ${releaseNote}`;
   setChart("income", {
     title: "ZIP income and routine fail rate",
-    subtitle: `Dashboard export · ${facilityLabel} · ${count(rows.length)} eligible ZIPs`,
+    subtitle: `Dashboard export · ${facilityLabel} · ${count(rows.length)} eligible ZIPs${r2 == null ? "" : ` · R² ${r2.toFixed(2)}`}`,
     filename: "chicago-income-and-routine-fail-rate",
     empty: "No ZIPs meet the chart criteria.",
-    rows, fit,
+    rows, fit, selected: selectedZip, cityRate: slice.city_rate,
     headers: ["ZIP", "Facility", "Income (USD)", "Census income margin of error (USD)", "Scored routine visits", "Fail rate (%)", "95% low (%)", "95% high (%)"],
     table: rows.map(d => [
       d.zip, facilityLabel, money(d.income), d.income_moe == null ? empty : money(d.income_moe),
@@ -444,10 +484,7 @@ async function init() {
     $("zip-select").value = selectedZip;
     $("reset-filters").disabled = false;
     $("table-search").disabled = false;
-    $("zip-select").addEventListener("change", event => {
-      selectedZip = event.target.value;
-      showZip();
-    });
+    $("zip-select").addEventListener("change", event => selectZip(event.target.value));
     ["facility-filter", "risk-filter"].forEach(id => $(id).addEventListener("change", refreshZipFilters));
     $("reset-filters").addEventListener("click", () => {
       $("facility-filter").value = "All";

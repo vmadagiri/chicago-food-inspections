@@ -187,38 +187,61 @@ function drawTrend(svg, width, rows) {
   return 389;
 }
 
-function drawIncome(svg, width, rows, fit) {
+function drawIncome(svg, width, rows, fit, model = {}) {
   const left = 43;
   const right = width - 17;
   const top = 31;
   const bottom = 280;
+  const cityRate = model.cityRate;
   const x = d3.scaleLinear(d3.extent(rows, d => d.income), [left + 9, right - 9]).nice();
-  const yMax = Math.max(42, d3.max(rows, d => d.rate) + 4, d3.max(fit, d => d.rate) ?? 0);
+  const yMax = Math.max(42, d3.max(rows, d => d.rate) + 4, d3.max(fit, d => d.rate) ?? 0, (cityRate ?? 0) + 4);
   const y = d3.scaleLinear([0, Math.min(100, yMax)], [bottom, top]).nice();
   const size = d3.scaleSqrt([0, d3.max(rows, d => d.inspections)], [3, 9]);
   text(svg, left, 17, "Routine fail rate (%)", { bold: true });
   axis(svg, d3.axisLeft(y).ticks(5).tickFormat(v => `${v}%`).tickSize(left - right), left, 0);
   axis(svg, d3.axisBottom(x).ticks(width < 390 ? 3 : 5).tickFormat(v => `$${d3.format("~s")(v)}`).tickPadding(7), 0, bottom);
   text(svg, (left + right) / 2, 326, "Median household income (US dollars)", { anchor: "middle", bold: true, size: 12 });
-  text(svg, left, 349, "Larger dots represent more visits", { color: muted, size: 11 });
+  const legend = ["Larger dots represent more visits"];
+  if (cityRate != null) {
+    svg.append("line").attr("class", "city-line")
+      .attr("x1", left).attr("x2", right).attr("y1", y(cityRate)).attr("y2", y(cityRate))
+      .attr("stroke", ink).attr("stroke-opacity", .7).attr("stroke-dasharray", "3 4").attr("stroke-width", 1.3);
+    text(svg, right, y(cityRate) - 5, `Chicago ${percent(cityRate)}`, { anchor: "end", color: ink, size: 10 });
+    legend.push("Dashed line shows the citywide routine fail rate");
+  }
   if (fit.length) {
     svg.append("path").datum(fit)
       .attr("d", d3.line().x(d => x(d.income)).y(d => y(Math.max(0, Math.min(100, d.rate)))))
-      .attr("stroke", gold).attr("stroke-dasharray", "5 4").attr("stroke-width", 1.8).attr("fill", "none");
-    text(svg, left, 369, "Dashed line shows the ZIP-level linear fit", { color: muted, size: 11 });
+      .attr("stroke", gold).attr("stroke-width", 1.8).attr("fill", "none");
+    legend.push("Gold line shows the ZIP-level linear fit");
   }
+  if (rows.some(d => d.zip === model.selected)) legend.push(`Outlined dot is the selected ZIP, ${model.selected}`);
+  legend.forEach((line, index) => text(svg, left, 349 + index * 19, line, { color: muted, size: 11 }));
 
-  const points = svg.selectAll(".income-mark").data(rows, d => d.zip).join("g")
+  const ordered = [...rows].sort((a, b) => (a.zip === model.selected) - (b.zip === model.selected));
+  const points = svg.selectAll(".income-mark").data(ordered, d => d.zip).join("g")
     .attr("class", "income-mark").attr("transform", d => `translate(${x(d.income)},${y(d.rate)})`);
   mark(points, d => {
     const margin = d.income_moe == null ? "" : ` ± ${money(d.income_moe)} Census margin of error`;
-    return `ZIP ${d.zip}. Income ${money(d.income)}${margin}. ${percent(d.rate)} failed, 95% range ${range(d)}, ${count(d.inspections)} visits.`;
+    const chosen = d.zip === model.selected ? " Selected ZIP." : "";
+    return `ZIP ${d.zip}.${chosen} Income ${money(d.income)}${margin}. ${percent(d.rate)} failed, 95% range ${range(d)}, ${count(d.inspections)} visits.`;
   });
   points.append("circle").attr("r", d => Math.max(size(d.inspections), 8))
     .attr("fill", "transparent").attr("class", "mark-hit");
-  points.append("circle").attr("r", d => size(d.inspections))
-    .attr("fill", lavender).attr("fill-opacity", .81).attr("stroke", "white").attr("stroke-width", 1.2);
-  return 382;
+  points.append("circle").attr("r", d => size(d.inspections) + (d.zip === model.selected ? 2 : 0))
+    .attr("fill", d => d.zip === model.selected ? gold : lavender)
+    .attr("fill-opacity", d => d.zip === model.selected ? 1 : .72)
+    .attr("stroke", d => d.zip === model.selected ? ink : "white")
+    .attr("stroke-width", d => d.zip === model.selected ? 2.2 : 1.1);
+  points.append("text").attr("class", "point-label")
+    .attr("x", d => size(d.inspections) + 2.5).attr("y", 3)
+    .attr("font-size", d => d.zip === model.selected ? 11 : width < 500 ? 7.5 : 8.5)
+    .attr("font-weight", d => d.zip === model.selected ? 800 : 400)
+    .attr("fill", d => d.zip === model.selected ? ink : muted)
+    .attr("fill-opacity", d => d.zip === model.selected ? 1 : .8)
+    .attr("pointer-events", "none")
+    .text(d => d.zip);
+  return 349 + legend.length * 19;
 }
 
 const renderers = { type: drawTypes, zip: drawZip, outcome: drawOutcomes, trend: drawTrend, income: drawIncome };
@@ -229,7 +252,7 @@ export function drawChart(key, svgNode, width, model) {
   svg.append("title").text(model.title);
   svg.attr("font-family", "Arial, sans-serif").attr("role", "group")
     .attr("aria-label", model.title + (model.rows.length ? ". Use arrow keys to explore chart marks." : ""));
-  const height = model.rows.length ? renderers[key](svg, width, model.rows, model.fit) : 104;
+  const height = model.rows.length ? renderers[key](svg, width, model.rows, model.fit, model) : 104;
   if (!model.rows.length) {
     text(svg, width / 2, 55, model.empty, { anchor: "middle", color: muted, size: 12 });
   }
