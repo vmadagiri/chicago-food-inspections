@@ -1,32 +1,474 @@
-/* Chicago Food Inspections – client-side charts (GitHub Pages; no server required). */
-let data;let selectedZip='60617';let visibleData=null;
-const $=id=>document.getElementById(id);const f=n=>Number(n).toLocaleString('en-US');const pct=n=>Number(n).toFixed(1)+'%';
-const C={purple:'#6f6dc0',yellow:'#e6b86d',pink:'#dc8b87',ink:'#273249',gray:'#96a0b1',grid:'#edf0f3'};
-const config={responsive:true,displayModeBar:false};
-const layout=(extra={})=>({paper_bgcolor:'rgba(0,0,0,0)',plot_bgcolor:'rgba(0,0,0,0)',font:{family:'DM Sans, Arial',color:C.ink,size:12},margin:{t:18,r:24,b:50,l:70},showlegend:false,...extra});
-const plot=(id,traces,l)=>{if(window.Plotly) Plotly.react(id,traces,layout(l),config);else $(id).textContent='Charts require Plotly.js. Check your internet connection.'};
-function exportChart(id,name){if(!window.Plotly)return;Plotly.downloadImage(id,{format:'png',filename:name,width:1100,height:650,scale:2})}
-function typeChart(){let ds=data.inspection_types.filter(d=>['Complaint','License','Routine'].includes(d.kind));let order=['Routine','License','Complaint'];ds=order.map(k=>ds.find(v=>v.kind===k)).filter(Boolean);plot('type-chart',[{type:'bar',orientation:'h',x:ds.map(x=>x.rate),y:ds.map(x=>x.kind==='Routine'?'Routine canvass':x.kind),marker:{color:ds.map(x=>x.kind==='Routine'?C.purple:'#c5c7db'),line:{width:0}},text:ds.map(x=>pct(x.rate)+'  ·  '+f(x.inspections)+' inspections'),textposition:'outside',hovertemplate:'%{y}: %{x:.1f}%<extra></extra>'}],{height:290,xaxis:{range:[0,48],ticksuffix:'%',gridcolor:C.grid,zeroline:false},yaxis:{autorange:'reversed'},margin:{l:145,r:25,b:45,t:8},bargap:.52})}
-function zipChart(){const active=visibleData||data;const row=active.zips.find(z=>z.zip===selectedZip);if(!row)return;const city=active.meta?.city_rate??active.city_rate??data.meta.city_rate;const isLow=row.flag==='low-count'||row.inspections<30;
- $('zip-title').textContent=`ZIP ${row.zip} vs. Chicago`; $('zip-count').textContent=f(row.inspections);$('zip-businesses').textContent=f(row.businesses);$('zip-status').textContent=isLow?'Low count':row.flag==='above'?'Worth a closer look (above)':row.flag==='below'?'Below citywide range':row.flag==='unknown'?'Interval unavailable':'Overlaps citywide';$('benchmark-label').textContent=pct(city);
- $('zip-detail-note').textContent=data.meta.mode==='snapshot'?'This snapshot includes selected ZIP examples from the saved notebook; run the data script for all ZIPs.':$('facility-filter').value==='All'&&$('risk-filter').value==='All'?'Rates are from routine first inspections only.':'The citywide benchmark updates to the same facility/risk subset.';
- $('zip-alert').textContent=isLow?'This ZIP has fewer than 30 routine visits. Its percentage is unstable; do not draw conclusions.':row.low==null?'The saved preview does not include an establishment-resampled interval for this ZIP.':'The 95% interval accounts for repeat visits to the same establishment.';
- $('zip-chart-caption').textContent=isLow?'Low sample size — insufficient data for a reliable area comparison.':row.low==null?`ZIP ${row.zip}: ${pct(row.rate)} based on ${f(row.inspections)} visits. The saved preview did not include an establishment-resampled interval for this ZIP.`:`ZIP ${row.zip}: ${pct(row.rate)} (95% range ${pct(row.low)}–${pct(row.high)}) based on ${f(row.inspections)} routine inspections at ${f(row.businesses)} establishments. Intervals are not safety scores.`;
- let lo=row.low==null?row.rate:row.low,hi=row.high==null?row.rate:row.high;
- plot('zip-chart',[{type:'scatter',mode:'markers',x:[row.rate],y:['Selected ZIP'],marker:{size:22,color:C.purple},error_x:{type:'data',symmetric:false,array:[hi-row.rate],arrayminus:[row.rate-lo],thickness:3,width:9,color:C.purple},hovertemplate:`ZIP ${row.zip}: %{x:.1f}%<extra></extra>`},{type:'scatter',mode:'markers',x:[city],y:['Citywide'],marker:{size:19,color:C.yellow,symbol:'diamond'},hovertemplate:'Citywide %{x:.1f}%<extra></extra>'}],{height:325,xaxis:{range:[0,Math.max(50,Math.ceil((hi+8)/10)*10)],ticksuffix:'%',gridcolor:C.grid,zeroline:false,title:{text:'Routine inspection fail rate',font:{size:12}}},yaxis:{categoryorder:'array',categoryarray:['Citywide','Selected ZIP'],gridcolor:'rgba(0,0,0,0)'},margin:{l:108,r:25,b:55,t:15},showlegend:false,shapes:[{type:'line',x0:city,x1:city,y0:-.5,y1:1.5,line:{color:C.yellow,width:1.5,dash:'dash'}}]})}
-function table(){let term=$('table-search').value.trim();let shown=(visibleData||data).zips.filter(z=>z.zip.includes(term)).sort((a,b)=>a.zip.localeCompare(b.zip));$('zip-table').replaceChildren(...shown.map(z=>{let tr=document.createElement('tr');let status=z.flag==='low-count'?'Low count':z.flag==='above'?'Above range':z.flag==='below'?'Below range':z.flag==='unknown'?'Not assessed':'Overlaps city';[z.zip,f(z.inspections),f(z.businesses),pct(z.rate),z.low==null?'Not available':`${pct(z.low)}–${pct(z.high)}`,status].forEach(t=>{let td=document.createElement('td');td.textContent=t;tr.appendChild(td)});tr.addEventListener('click',()=>{$('zip-select').value=z.zip;selectedZip=z.zip;zipChart();location.hash='#explore'});return tr}));$('table-note').textContent=data.meta.mode==='snapshot'?'Saved-notebook example ZIPs only; the complete table appears after running prepare_data.py.':'All ZIPs are shown. Low-count ZIPs remain visible but are not flagged against the benchmark.'}
-function outcomes(){let d=data.reinspection;plot('outcome-chart',[{type:'pie',values:[d.pass,d.conditions,d.fail],labels:['Pass','Pass with conditions','Fail again'],hole:.76,sort:false,marker:{colors:[C.purple,C.yellow,C.pink]},textinfo:'none',hovertemplate:'%{label}: %{value:.1f}%<extra></extra>'}],{height:245,margin:{l:15,r:15,t:0,b:0},annotations:[{text:`<b>${pct(d.pass+d.conditions)}</b><br><span style="font-size:11px">pass / conditional</span>`,x:.5,y:.51,showarrow:false,font:{size:24,color:C.ink}}]})}
-function trend(){const ds=data.periods;plot('trend-chart',[{type:'scatter',mode:'lines+markers+text',x:ds.map(x=>x.period),y:ds.map(x=>x.rate),text:ds.map(x=>pct(x.rate)),textposition:'top center',line:{color:C.purple,width:3},marker:{size:10,color:C.purple},hovertemplate:'%{x}<br>%{y:.1f}%<extra></extra>'}],{height:340,margin:{l:55,r:24,t:38,b:55},yaxis:{range:[15,34],ticksuffix:'%',gridcolor:C.grid,zeroline:false},xaxis:{gridcolor:'rgba(0,0,0,0)'},showlegend:false})}
-function income(){if(data.meta.mode==='full'){
- const ds=data.zips.filter(z=>Number(z.income)>0&&z.inspections>=30);
- plot('income-chart',[{type:'scatter',mode:'markers',x:ds.map(x=>x.income),y:ds.map(x=>x.rate),customdata:ds.map(x=>x.zip),marker:{size:ds.map(x=>Math.max(6,Math.min(22,Math.sqrt(x.inspections)/2))),color:C.purple,opacity:.75,line:{width:1,color:'#fff'}},hovertemplate:'ZIP %{customdata}<br>Median income: $%{x:,.0f}<br>Routine fail rate: %{y:.1f}%<extra></extra>'}],{height:340,margin:{l:55,r:15,t:20,b:55},xaxis:{title:{text:'Median household income',font:{size:11}},tickprefix:'$',tickformat:',~s',gridcolor:C.grid},yaxis:{title:{text:'Routine fail rate',font:{size:11}},ticksuffix:'%',gridcolor:C.grid}});$('income-caption').textContent='Each dot is a ZIP; its size reflects routine inspection count. ACS income estimates are for residents, not businesses. Association does not imply causation.';
- }else{const ds=data.income_quartiles;plot('income-chart',[{type:'bar',x:ds.map(d=>d.name),y:ds.map(d=>d.rate),marker:{color:[C.purple,'#c5c7db']},text:ds.map(d=>pct(d.rate)),textposition:'outside',hovertemplate:'%{x}: %{y:.1f}%<extra></extra>'}],{height:340,margin:{l:50,r:25,t:20,b:80},yaxis:{range:[0,37],ticksuffix:'%',gridcolor:C.grid},xaxis:{tickangle:0}});$('income-caption').textContent='Verified notebook quartile comparison. A ZIP-level scatterplot becomes available when the full data export is generated.'}}
-function refreshSlice(){const key=$('facility-filter').value+'|'+$('risk-filter').value;const next=data.slices?.[key];visibleData=next?{zips:next.zips,meta:{city_rate:next.city_rate}}:null;const values=(visibleData||data).zips.map(z=>z.zip).sort();$('zip-select').replaceChildren(...values.map(z=>{const o=document.createElement('option');o.value=z;o.textContent='ZIP '+z;return o}));if(!values.includes(selectedZip))selectedZip=values[0];$('zip-select').value=selectedZip;zipChart();table()}
-function csv(){let rows=[['ZIP','Routine inspections','Businesses','Fail rate','95% low','95% high','Flag'],...(visibleData||data).zips.map(z=>[z.zip,z.inspections,z.businesses,z.rate,z.low??'',z.high??'',z.flag])];let str=rows.map(row=>row.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(',')).join('\n');const u=URL.createObjectURL(new Blob([str],{type:'text/csv'}));const a=document.createElement('a');a.href=u;a.download='chicago-routine-zip-summary.csv';a.click();URL.revokeObjectURL(u)}
-async function init(){try{const r=await fetch('./data/dashboard.json');if(!r.ok)throw new Error('Data file unavailable');data=await r.json()}catch(e){$('source-note').textContent='Data unavailable. Serve the project through GitHub Pages or a local HTTP server.';return}
- $('total-scored').textContent=f(data.meta.records);$('total-routine').textContent=f(data.meta.routine);$('city-rate').textContent=pct(data.meta.city_rate);
- $('source-note').textContent=data.meta.mode==='snapshot'?'SOURCE NOTE · This preview uses verified saved notebook results. ZIP lookup currently covers only selected ZIPs; run scripts/prepare_data.py before publishing a full dashboard.':'SOURCE NOTE · Full dataset generated from Chicago Open Data; fixed through November 20, 2026.';
- if(data.meta.mode==='full'&&data.slices){const facs=['All',...new Set(data.facilities||[])],risks=['All',...new Set(data.risks||[])];for(const [id,items] of [['facility-filter',facs],['risk-filter',risks]]){const sel=$(id);sel.disabled=false;sel.replaceChildren(...items.map(x=>{const o=document.createElement('option');o.value=x;o.textContent=x==='All'?'All '+(id==='facility-filter'?'facilities':'risk levels'):x;return o}));sel.addEventListener('change',refreshSlice)}}let names=data.zips.map(x=>x.zip).sort();$('zip-select').replaceChildren(...names.map(z=>{const o=document.createElement('option');o.value=z;o.textContent='ZIP '+z;return o}));selectedZip=names.includes('60617')?'60617':names[0];$('zip-select').value=selectedZip;
- $('zip-select').addEventListener('change',e=>{selectedZip=e.target.value;zipChart()});$('table-search').addEventListener('input',table);$('download-csv').addEventListener('click',csv);$('export-zip').addEventListener('click',()=>exportChart('zip-chart','chicago-zip-'+selectedZip));
- const start=()=>{typeChart();zipChart();table();outcomes();trend();income()};if(window.Plotly)start();else{let tries=0;const interval=setInterval(()=>{if(window.Plotly){clearInterval(interval);start()}else if(++tries>=30){clearInterval(interval);start()}},100)}
-}init();
+/* Chicago Food Inspections | static dashboard */
+import { addChartTooltips, count, drawChart, money, percent, range } from "./charts.js";
+
+const $ = id => document.getElementById(id);
+const svgNamespace = "http://www.w3.org/2000/svg";
+const empty = "—";
+const chartViews = new Map();
+const typeOrder = [
+  ["Routine", "Routine canvass"],
+  ["License", "License"],
+  ["Complaint", "Complaint"],
+  ["Suspected food poisoning", "Suspected food poisoning"],
+  ["Other", "Other"],
+];
+
+let data;
+let zipByCode;
+let selectedZip;
+let active;
+let matchingZips = [];
+
+function dateLabel(iso) {
+  return new Intl.DateTimeFormat("en-US", { dateStyle: "long", timeZone: "UTC" }).format(new Date(iso));
+}
+
+function sliceFor(facility, risk) {
+  // The export stores the unfiltered population at the top level and omits empty slices.
+  if (facility === "All" && risk === "All") {
+    return { zips: data.zips, city_rate: data.meta.city_rate };
+  }
+  return data.slices[`${facility}|${risk}`] ?? { zips: [], city_rate: null };
+}
+
+function filterLabels(facility, risk) {
+  return [facility === "All" ? "All facilities" : facility, risk === "All" ? "All risk levels" : `${risk} risk`];
+}
+
+function zipStatus(row) {
+  if (!row) return "No matching visits";
+  if (row.inspections < 30) return "Low count";
+  if (row.low == null || row.high == null) return "Range unavailable";
+  switch (row.flag) {
+    case "above": return "Range above Chicago";
+    case "below": return "Range below Chicago";
+    case "within": return "Range overlaps Chicago";
+    default: return "Comparison unavailable";
+  }
+}
+
+function populateSelect(id, items) {
+  const select = $(id);
+  select.replaceChildren(...items.map(([value, label]) => new Option(label, value)));
+  select.disabled = false;
+}
+
+function drawDataTable(key, headers, rows) {
+  const table = document.createElement("table");
+  const caption = table.createCaption();
+  caption.className = "sr-only";
+  caption.textContent = chartViews.get(key).model.title;
+  const header = table.createTHead().insertRow();
+  for (const name of headers) {
+    const th = document.createElement("th");
+    th.scope = "col";
+    th.textContent = name;
+    header.append(th);
+  }
+  const body = table.createTBody();
+  for (const values of rows) {
+    const row = body.insertRow();
+    for (const value of values) row.insertCell().textContent = value ?? empty;
+  }
+  if (!rows.length) {
+    const cell = body.insertRow().insertCell();
+    cell.colSpan = headers.length;
+    cell.textContent = "There are no matching records.";
+  }
+  const target = $(`${key}-data`);
+  target.tabIndex = 0;
+  target.setAttribute("role", "region");
+  target.setAttribute("aria-label", caption.textContent + " data table");
+  target.replaceChildren(table);
+}
+
+function renderView(view) {
+  const { key, root, svg, tooltip, model } = view;
+  const width = Math.round(root.clientWidth);
+  if (!model || !width) return;
+  tooltip.hidden = true;
+  drawChart(key, svg, width, model);
+  addChartTooltips(root, svg, tooltip);
+  view.lastWidth = width;
+}
+
+function setChart(key, model) {
+  let view = chartViews.get(key);
+  if (!view) {
+    const root = $(`${key}-chart`);
+    const svg = document.createElementNS(svgNamespace, "svg");
+    const tooltip = document.createElement("div");
+    tooltip.className = "chart-tooltip";
+    tooltip.setAttribute("aria-hidden", "true");
+    tooltip.hidden = true;
+    root.append(svg, tooltip);
+    view = { key, root, svg, tooltip };
+    chartViews.set(key, view);
+    const observer = new ResizeObserver(() => {
+      if (Math.round(root.clientWidth) !== view.lastWidth) renderView(view);
+    });
+    observer.observe(root);
+  }
+  view.model = model;
+  renderView(view);
+  drawDataTable(key, model.headers, model.table);
+  document.querySelectorAll(`[data-chart="${key}"]`).forEach(button => { button.disabled = false; });
+}
+
+function showOverview() {
+  const { meta, years, reinspection } = data;
+  $("total-scored").textContent = count(meta.records);
+  $("total-routine").textContent = count(meta.routine);
+  $("city-rate").textContent = percent(meta.city_rate);
+  $("median-days").textContent = `${count(reinspection.median_days)} days`;
+  $("hero-dates").textContent = ` · ${years[0].year}–${years.at(-1).year}`;
+  $("source-note").textContent = `Dashboard export covers ${years[0].year} through the ${dateLabel(meta.frozen_through)} cutoff. The follow-up results come from the saved notebook.`;
+  const routine = data.inspection_types.find(d => d.kind === "Routine");
+  const complaint = data.inspection_types.find(d => d.kind === "Complaint");
+  if (routine && complaint) {
+    $("opening-evidence").textContent = `In the dashboard export, ${percent(complaint.rate)} of complaint visits ended in a Fail, compared with ${percent(routine.rate)} of routine first visits. A ZIP’s overall rate can shift simply because it receives a different mix of visits.`;
+    $("type-caption").textContent = `Notice the gap between complaint visits (${percent(complaint.rate)}, ${count(complaint.inspections)} visits) and routine first visits (${percent(routine.rate)}, ${count(routine.inspections)} visits). The groups are selected for different reasons. Fail means the City recorded a Fail result at that visit.`;
+  }
+}
+
+function showTypes() {
+  const rows = typeOrder.flatMap(([kind, label]) => {
+    const row = data.inspection_types.find(d => d.kind === kind);
+    return row ? [{ ...row, label }] : [];
+  });
+  setChart("type", {
+    title: "Fail rate by inspection type",
+    subtitle: "Dashboard export · Scored visits without a re-inspection label",
+    filename: "chicago-inspection-types",
+    rows,
+    headers: ["Inspection type", "Scored visits", "Fail rate (%)"],
+    table: rows.map(d => [d.label, count(d.inspections), percent(d.rate)]),
+    csv: rows.map(d => [d.label, d.inspections, d.rate]),
+  });
+}
+
+function showZip() {
+  const row = active.zips.find(d => d.zip === selectedZip);
+  const cityCount = active.zips.reduce((total, d) => total + d.inspections, 0);
+  const labels = filterLabels($("facility-filter").value, $("risk-filter").value);
+  $("zip-title").textContent = `ZIP ${selectedZip} vs. Chicago`;
+  $("zip-context").textContent = `Routine canvass first inspections · ${labels.join(" · ")}`;
+  $("benchmark-label").textContent = active.city_rate == null ? empty : percent(active.city_rate);
+  $("city-count").textContent = count(cityCount);
+  $("zip-count").textContent = count(row?.inspections ?? 0);
+  $("zip-businesses").textContent = row ? count(row.businesses) : empty;
+
+  if (!cityCount) {
+    $("zip-alert").textContent = "No Chicago visits match these filters. Change or reset a filter to see a comparison.";
+  } else if (!row) {
+    $("zip-alert").textContent = `ZIP ${selectedZip} has no matching visits. The Chicago benchmark reflects the filters above.`;
+  } else if (row.inspections < 30) {
+    $("zip-alert").textContent = "Low count. Fewer than 30 visits make this rate sensitive to a few results.";
+  } else {
+    $("zip-alert").textContent = `${zipStatus(row)}. ${row.low == null ? "There is no range for this selection." : `The ZIP’s 95% range is ${range(row)}.`}`;
+  }
+
+  const rows = [
+    { ...row, label: `ZIP ${selectedZip}`, inspections: row?.inspections ?? 0 },
+    { label: "Chicago", rate: active.city_rate, inspections: cityCount },
+  ];
+  setChart("zip", {
+    title: $("zip-title").textContent,
+    subtitle: `Routine first visits · ${labels.join(" · ")}`,
+    filename: `chicago-zip-${selectedZip}`,
+    rows,
+    headers: ["Population", "Scored visits", "Distinct licenses", "Fail rate (%)", "95% low (%)", "95% high (%)", "Facility", "Risk"],
+    table: rows.map(d => [
+      d.label, count(d.inspections), d.businesses == null ? empty : count(d.businesses),
+      d.rate == null ? empty : percent(d.rate), d.low == null ? empty : percent(d.low),
+      d.high == null ? empty : percent(d.high), ...labels,
+    ]),
+    csv: rows.map(d => [d.label, d.inspections, d.businesses, d.rate, d.low, d.high, ...labels]),
+  });
+}
+
+function showZipTable() {
+  const term = $("table-search").value.trim();
+  matchingZips = active.zips.filter(d => d.zip.includes(term)).sort((a, b) => a.zip.localeCompare(b.zip));
+  const body = $("zip-table");
+  body.replaceChildren();
+  for (const item of matchingZips) {
+    const row = body.insertRow();
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "zip-link";
+    button.textContent = item.zip;
+    button.setAttribute("aria-label", `Compare ZIP ${item.zip} with Chicago`);
+    button.addEventListener("click", () => {
+      selectedZip = item.zip;
+      $("zip-select").value = selectedZip;
+      showZip();
+      $("zip-select").focus();
+    });
+    row.insertCell().append(button);
+    const cells = [count(item.inspections), count(item.businesses), percent(item.rate), range(item), zipStatus(item)];
+    cells.forEach(cell => { row.insertCell().textContent = cell; });
+  }
+  $("download-csv").disabled = !matchingZips.length;
+  if (!matchingZips.length) {
+    const cell = body.insertRow().insertCell();
+    cell.colSpan = 6;
+    cell.textContent = active.zips.length ? "No ZIPs match the search." : "No ZIPs have visits for these filters.";
+  }
+  $("table-note").textContent = `${count(matchingZips.length)} of ${count(active.zips.length)} ZIPs with matching visits.`;
+}
+
+function refreshZipFilters() {
+  active = sliceFor($("facility-filter").value, $("risk-filter").value);
+  showZip();
+  showZipTable();
+}
+
+function showOutcomes() {
+  const outcome = data.reinspection;
+  // Notebook cell “Re-inspection outcomes, censoring and worst case” records these
+  // rounded coverage rates. The exact scored follow-up count was not printed.
+  const recordedShare = 96.5;
+  const scoredShare = 95.6;
+  const rows = [
+    { label: "Pass", rate: outcome.pass, color: "#6f6dc0" },
+    { label: "Pass with conditions", rate: outcome.conditions, color: "#e6b86d" },
+    { label: "Fail again", rate: outcome.fail, color: "#dc8b87" },
+  ];
+  $("follow-up-cohort").textContent = `The saved analysis followed ${count(outcome.eligible_failures)} failures with a full 180-day window. ${percent(recordedShare)} had a first re-inspection record and ${percent(scoredShare)} had a scored first re-inspection. The median time to a scored next visit was ${count(outcome.median_days)} days.`;
+  setChart("outcome", {
+    title: "First re-inspection outcomes",
+    subtitle: `Saved notebook analysis · ${count(outcome.eligible_failures)} eligible failures · ${percent(scoredShare)} with a scored first follow-up`,
+    filename: "chicago-first-reinspection-outcomes",
+    rows,
+    headers: ["Outcome", "Share of scored first follow-ups (%)", "Eligible failures", "With a scored first follow-up (%)", "Median days"],
+    table: rows.map(d => [d.label, percent(d.rate), count(outcome.eligible_failures), percent(scoredShare), count(outcome.median_days)]),
+    csv: rows.map(d => [d.label, d.rate, outcome.eligible_failures, scoredShare, outcome.median_days]),
+  });
+}
+
+function showTrend() {
+  const rows = data.periods.map((d, i) => ({ ...d, provisional: i === data.periods.length - 1 }));
+  const peak = rows.reduce((highest, d) => d.rate > highest.rate ? d : highest);
+  const last = rows.at(-1);
+  $("trend-caption").textContent = `Compare the ${peak.period} peak (${percent(peak.rate)}) with ${rows[0].period} (${percent(rows[0].rate)}) and ${last.period} (${percent(last.rate)}). The bars show visit volumes over periods of different lengths. The latest period includes provisional months and ends at the export cutoff. Fail means the City recorded a Fail result at that visit.`;
+  setChart("trend", {
+    title: "Routine fail rate and inspection volume",
+    subtitle: `Dashboard export · Routine first visits through ${dateLabel(data.meta.frozen_through)}`,
+    filename: "chicago-routine-time-trend",
+    rows,
+    headers: ["Period", "Scored routine visits", "Fail rate (%)", "Includes provisional months"],
+    table: rows.map(d => [d.period, count(d.inspections), percent(d.rate), d.provisional ? "Yes" : "No"]),
+    csv: rows.map(d => [d.period, d.inspections, d.rate, d.provisional ? "Yes" : "No"]),
+  });
+}
+
+function linearFit(rows) {
+  if (rows.length < 3) return [];
+  const xMean = rows.reduce((sum, d) => sum + d.income, 0) / rows.length;
+  const yMean = rows.reduce((sum, d) => sum + d.rate, 0) / rows.length;
+  const xVariance = rows.reduce((sum, d) => sum + (d.income - xMean) ** 2, 0);
+  if (!xVariance) return [];
+  const covariance = rows.reduce((sum, d) => sum + (d.income - xMean) * (d.rate - yMean), 0);
+  const slope = covariance / xVariance;
+  const incomes = rows.map(d => d.income);
+  return [Math.min(...incomes), Math.max(...incomes)].map(income => ({
+    income, rate: yMean + slope * (income - xMean),
+  }));
+}
+
+function showIncome() {
+  const facility = $("income-facility").value;
+  const facilityLabel = filterLabels(facility, "All")[0];
+  const rows = sliceFor(facility, "All").zips.map(d => {
+    const { income, income_moe } = zipByCode.get(d.zip);
+    return { ...d, income, income_moe };
+  }).filter(d => d.inspections >= 30 && d.income > 0);
+  const fit = linearFit(rows);
+  const sample = rows.reduce((sum, d) => sum + d.inspections, 0);
+  const releaseNote = data.meta.acs_release
+    ? `Census income source: ${data.meta.acs_release}.`
+    : "The bundled income release was not recorded.";
+  let fitNote = "A fit requires at least three ZIPs and variation in income.";
+  if (fit.length) {
+    const change = 10000 * (fit[1].rate - fit[0].rate) / (fit[1].income - fit[0].income);
+    const direction = change < 0 ? "lower" : "higher";
+    const changeText = Math.abs(change) < .05 ? "nearly flat" : `${Math.abs(change).toFixed(1)} percentage points ${direction} per $10,000 of income`;
+    fitNote = `The fitted fail rate is ${changeText}. Each ZIP has equal weight in the fit.`;
+  }
+  $("income-caption").textContent = `${count(rows.length)} ZIPs and ${count(sample)} routine visits. ZIPs need at least 30 visits and a matched income estimate. ${fitNote} Hover or use Tab and the arrow keys to read a dot’s ZIP and range. Income describes residents and the association is descriptive. Fail means the City recorded a Fail result at that visit. ${releaseNote}`;
+  setChart("income", {
+    title: "ZIP income and routine fail rate",
+    subtitle: `Dashboard export · ${facilityLabel} · ${count(rows.length)} eligible ZIPs`,
+    filename: "chicago-income-and-routine-fail-rate",
+    empty: "No ZIPs meet the chart criteria.",
+    rows, fit,
+    headers: ["ZIP", "Facility", "Income (USD)", "Census income margin of error (USD)", "Scored routine visits", "Fail rate (%)", "95% low (%)", "95% high (%)"],
+    table: rows.map(d => [
+      d.zip, facilityLabel, money(d.income), d.income_moe == null ? empty : money(d.income_moe),
+      count(d.inspections), percent(d.rate), d.low == null ? empty : percent(d.low),
+      d.high == null ? empty : percent(d.high),
+    ]),
+    csv: rows.map(d => [d.zip, facilityLabel, d.income, d.income_moe, d.inspections, d.rate, d.low, d.high]),
+  });
+}
+
+function showProvenance() {
+  const { meta } = data;
+  const retrieval = meta.retrieved_at
+    ? `The City extract was retrieved on ${dateLabel(meta.retrieved_at)}.`
+    : "The original export did not record when the City extract was retrieved.";
+  $("dashboard-provenance").textContent = `The dashboard export includes ${count(meta.records)} scored visits, including ${count(meta.routine)} routine first visits across ${count(data.zips.length)} ZIPs. Its study window begins in ${data.years[0].year} and uses an inspection-date cutoff of ${dateLabel(meta.frozen_through)}. ${retrieval}`;
+  const unmatched = data.zips.filter(d => !(d.income > 0));
+  const matched = data.zips.length - unmatched.length;
+  const dropped = unmatched.reduce((sum, d) => sum + d.inspections, 0);
+  const release = meta.acs_release ? `The export records the source as ${meta.acs_release}.` : "The bundled export does not record its ACS release.";
+  const visits = unmatched.length
+    ? `${count(dropped)} routine visits across unmatched ZIPs (${unmatched.map(d => d.zip).join(", ")}) remain in ZIP and Chicago rates and are excluded from the income scatterplot.`
+    : "Every routine ZIP has a matched estimate.";
+  const source = meta.acs_source ?? "Census Reporter";
+  $("income-provenance").textContent = `Income estimates use ACS table B19013 via ${source}. The export joins estimates and margins of error by five-digit ZIP/ZCTA code, with ${count(matched)} of ${count(data.zips.length)} routine ZIPs matched. ${visits} ${release}`;
+}
+
+function download(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  // Let browsers resolve the object URL before releasing it.
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  $("download-status").textContent = `Download started. ${filename}`;
+}
+
+function downloadCsv(filename, headers, rows) {
+  const csv = [headers, ...rows].map(row => row.map(value => {
+    return `"${String(value ?? "").replaceAll('"', '""')}"`;
+  }).join(",")).join("\r\n");
+  download(new Blob([csv + "\r\n"], { type: "text/csv;charset=utf-8" }), `${filename}.csv`);
+}
+
+async function downloadChart(key, model) {
+  // Render at print width so exports remain readable on a phone.
+  const width = 820;
+  const top = 75;
+  const graphic = document.createElementNS(svgNamespace, "svg");
+  const chart = document.createElementNS(svgNamespace, "svg");
+  const height = top + drawChart(key, chart, width, model);
+  graphic.setAttribute("width", width);
+  graphic.setAttribute("height", height);
+  graphic.setAttribute("viewBox", `0 0 ${width} ${height}`);
+  graphic.setAttribute("font-family", "Arial, sans-serif");
+  const background = document.createElementNS(svgNamespace, "rect");
+  background.setAttribute("width", width);
+  background.setAttribute("height", height);
+  background.setAttribute("fill", "white");
+  graphic.append(background);
+  [[model.title, 30, 23], [model.subtitle, 53, 14]].forEach(([label, y, size]) => {
+    const text = document.createElementNS(svgNamespace, "text");
+    text.setAttribute("x", 16);
+    text.setAttribute("y", y);
+    text.setAttribute("font-size", size);
+    text.setAttribute("fill", "#273249");
+    text.textContent = label;
+    graphic.append(text);
+  });
+  chart.setAttribute("y", top);
+  graphic.append(chart);
+  const xml = new XMLSerializer().serializeToString(graphic);
+  const url = URL.createObjectURL(new Blob([xml], { type: "image/svg+xml;charset=utf-8" }));
+
+  try {
+    const image = new Image();
+    image.src = url;
+    await image.decode();
+    const canvas = document.createElement("canvas");
+    canvas.width = width * 2;
+    canvas.height = height * 2;
+    canvas.getContext("2d").drawImage(image, 0, 0, canvas.width, canvas.height);
+    const png = await new Promise(resolve => canvas.toBlob(resolve, "image/png"));
+    if (!png) throw new Error("Canvas could not encode the chart.");
+    download(png, `${model.filename}.png`);
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+function attachDownloads() {
+  document.querySelectorAll("[data-chart]").forEach(button => {
+    button.addEventListener("click", async () => {
+      const { chart, format } = button.dataset;
+      const { model } = chartViews.get(chart);
+      if (format === "csv") {
+        downloadCsv(model.filename, model.headers, model.csv);
+        return;
+      }
+      try {
+        await downloadChart(chart, model);
+      } catch (error) {
+        const status = $("download-status");
+        status.classList.remove("sr-only");
+        status.classList.add("download-error");
+        status.textContent = "The chart image could not be saved. Try the CSV download.";
+        console.error("Chart export failed", error);
+      }
+    });
+  });
+  $("download-csv").addEventListener("click", () => {
+    const filters = filterLabels($("facility-filter").value, $("risk-filter").value);
+    const headers = ["ZIP", "Routine inspections", "Distinct licenses", "Fail rate (%)", "95% low (%)", "95% high (%)", "Context", "Chicago fail rate (%)", "Facility", "Risk"];
+    const rows = matchingZips.map(d => [
+      d.zip, d.inspections, d.businesses, d.rate, d.low, d.high, zipStatus(d), active.city_rate, ...filters,
+    ]);
+    downloadCsv("chicago-routine-zip-summary", headers, rows);
+  });
+}
+
+async function init() {
+  try {
+    const response = await fetch("./data/dashboard.json");
+    if (!response.ok) throw new Error(`Data response: ${response.status}`);
+    data = await response.json();
+    if (!data.slices || !data.zips?.length || !window.d3) throw new Error("Dashboard assets are incomplete.");
+
+    zipByCode = new Map(data.zips.map(d => [d.zip, d]));
+    const codes = [...zipByCode.keys()].sort();
+    selectedZip = zipByCode.has("60617") ? "60617" : codes[0];
+    const facilities = [["All", "All facilities"], ...data.facilities.map(d => [d, d])];
+    populateSelect("zip-select", codes.map(zip => [zip, `ZIP ${zip}`]));
+    populateSelect("facility-filter", facilities);
+    populateSelect("risk-filter", [["All", "All risk levels"], ...data.risks.map(d => [d, d])]);
+    populateSelect("income-facility", facilities);
+    $("zip-select").value = selectedZip;
+    $("reset-filters").disabled = false;
+    $("table-search").disabled = false;
+    $("zip-select").addEventListener("change", event => {
+      selectedZip = event.target.value;
+      showZip();
+    });
+    ["facility-filter", "risk-filter"].forEach(id => $(id).addEventListener("change", refreshZipFilters));
+    $("reset-filters").addEventListener("click", () => {
+      $("facility-filter").value = "All";
+      $("risk-filter").value = "All";
+      refreshZipFilters();
+    });
+    $("table-search").addEventListener("input", showZipTable);
+    $("income-facility").addEventListener("change", showIncome);
+
+    showOverview();
+    showTypes();
+    refreshZipFilters();
+    showOutcomes();
+    showTrend();
+    showIncome();
+    showProvenance();
+    attachDownloads();
+  } catch (error) {
+    $("source-note").textContent = "The dashboard assets could not be loaded. Open the site over HTTP and check that its data and script files are available.";
+    console.error("Unable to initialize dashboard", error);
+  }
+}
+
+init();

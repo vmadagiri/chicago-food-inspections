@@ -1,10 +1,240 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#28334b"><meta name="description" content="Chicago food inspections: explore routine visit outcomes and neighborhood comparisons in context."><title>Beyond the Fail Rate | Chicago Food Inspections</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet"><script defer src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script><link rel="stylesheet" href="./styles.css"><script defer src="./dashboard.js"></script></head>
-<body><header class="top"><a class="brand" href="#home"><span class="mark">✳</span><span>CHICAGO <small>FOOD INSPECTIONS</small></span></a><nav aria-label="Sections"><a href="#explore">Explore ZIPs</a><a href="#story">The story</a><a href="#methods">Methodology</a></nav><a class="github" href="https://github.com/vmadagiri/chicago-food-inspections" target="_blank" rel="noopener">GitHub ↗</a></header>
-<main id="home"><section class="hero"><div class="eyebrow"><span class="dot"></span> AN INTERACTIVE PUBLIC HEALTH STORY <span class="separator">/</span> CHICAGO, 2019–2026</div><h1>Beyond the <em>fail rate.</em></h1><div class="hero-columns"><p class="lede">Food inspections tell us what inspectors found on a visit. They don't tell us everything about a restaurant—or a neighborhood.</p><div class="hero-side"><p>Explore what changes when we compare the <strong>same kinds of inspections</strong>, account for small samples, and look at what happens after a failure.</p><a class="action" href="#explore">Explore the data <span>↘</span></a></div></div><div id="source-note" class="source-note" role="status"></div></section>
-<section class="metrics" aria-label="Overview"><div class="metric"><div class="metric-icon">◫</div><span>Scored inspections</span><strong id="total-scored">115,552</strong><small>2019 through Nov 20, 2026</small></div><div class="metric"><div class="metric-icon">◎</div><span>Routine first inspections</span><strong id="total-routine">57,033</strong><small>Fairer ZIP-to-ZIP comparison</small></div><div class="metric"><div class="metric-icon">◉</div><span>Citywide routine fail rate</span><strong id="city-rate">24.3%</strong><small>Fail / all scored routine visits</small></div><div class="metric"><div class="metric-icon">↗</div><span>Median days to re-inspection</span><strong>7 <small>days</small></strong><small>Among scored first follow-ups</small></div></section>
-<section class="storyline section" id="story"><div class="section-top"><span class="overline">01 / START WITH CONTEXT</span><h2>Not every inspection starts the same way.</h2><p>Complaint inspections are initiated for different reasons than routine canvass visits. Mixing them can produce unfair comparisons.</p></div><div class="panel chart-panel"><div class="panel-heading"><div><span class="mini-label">INSPECTION TYPE</span><h3>Failure rates depend on why inspectors visited</h3></div><span class="pill">Scored inspections</span></div><div id="type-chart" class="chart" role="img" aria-label="Failure rate by inspection type"></div><p class="chart-caption">Complaint inspections are more likely to find violations than routine first visits. These categories are not interchangeable.</p></div></section>
-<section class="explore section" id="explore"><div class="section-top"><span class="overline">02 / YOUR NEIGHBORHOOD</span><h2>One ZIP. The whole city. A fairer comparison.</h2><p>Look up an area without turning neighborhoods into a red-to-green ranking.</p></div><div class="explore-grid"><div class="panel control-panel"><label for="zip-select">CHOOSE A ZIP CODE</label><select id="zip-select"></select><p id="zip-detail-note" class="hint"></p><div class="extra-filters"><label for="facility-filter">FACILITY TYPE</label><select id="facility-filter" disabled><option value="All">All facilities</option></select><label for="risk-filter">RISK LEVEL</label><select id="risk-filter" disabled><option value="All">All risk levels</option></select></div><div class="control-line"><span>Chicago benchmark</span><strong id="benchmark-label">24.3%</strong></div><div class="key"><span><b class="key-dot purple"></b> Selected ZIP</span><span><b class="key-dot yellow"></b> Citywide</span></div><div class="divider"></div><div class="small-stat"><span>Scored routine inspections</span><strong id="zip-count">—</strong></div><div class="small-stat"><span>Distinct businesses</span><strong id="zip-businesses">—</strong></div><div class="small-stat"><span>Comparison</span><strong id="zip-status">—</strong></div><div class="alert" id="zip-alert">Rates with fewer than 30 inspections are too unstable for a comparison.</div></div><div class="panel featured-panel"><div class="panel-heading"><div><span class="mini-label">ROUTINE CANVASS FIRST INSPECTIONS</span><h3 id="zip-title">ZIP vs. Chicago</h3></div><button id="export-zip" class="export-btn" type="button">Save chart ↗</button></div><div id="zip-chart" class="chart zip-chart"></div><p id="zip-chart-caption" class="chart-caption"></p></div></div><div class="panel table-panel"><div class="panel-heading"><div><span class="mini-label">OPTIONAL EXPLORATION</span><h3>Browse ZIP comparisons</h3></div><div class="table-actions"><input id="table-search" placeholder="Find a ZIP" aria-label="Search ZIP table" inputmode="numeric"><button type="button" id="download-csv" class="export-btn">Download CSV ↓</button></div></div><div class="table-scroll"><table><thead><tr><th>ZIP</th><th>Routine visits</th><th>Businesses</th><th>Fail rate</th><th>95% interval</th><th>Context</th></tr></thead><tbody id="zip-table"></tbody></table></div><p class="chart-caption" id="table-note">Shown in neutral colors; interval comparisons are flags for closer investigation, not safety ratings.</p></div></section>
-<section class="section"><div class="section-top"><span class="overline">03 / THE NEXT VISIT</span><h2>A failed inspection isn't the end of the story.</h2><p>Most recorded first re-inspections had a pass or a pass with conditions.</p></div><div class="outcomes-grid"><div class="panel outcome-panel"><div class="panel-heading"><div><span class="mini-label">FIRST SCORED RE-INSPECTION</span><h3>What happened after a fail?</h3></div></div><div id="outcome-chart" class="chart outcome-chart"></div><div class="outcome-legend"><span><i style="background:#6f6dc0"></i>Pass <b>71.2%</b></span><span><i style="background:#e6b86d"></i>With conditions <b>17.0%</b></span><span><i style="background:#dc8b87"></i>Fail again <b>11.8%</b></span></div></div><div class="narrative-card"><span class="overline">WHY THIS MATTERS</span><h3>71.2% passed at the next scored re-inspection.</h3><p>Of 24,916 eligible failures with a full 180-day follow-up window, 96.5% had a recorded re-inspection. The pass rates on the left are among those with a scored next inspection.</p><p>This is a picture of the <strong>next visit</strong>—not proof that every violation stayed fixed.</p><span class="small-caption">Data through Nov 20, 2026 • Median to a scored follow-up: 7 days</span></div></div></section>
-<section class="section"><div class="section-top"><span class="overline">04 / THE BROADER PATTERN</span><h2>Time and income add context—not simple answers.</h2></div><div class="two-charts"><div class="panel"><div class="panel-heading"><div><span class="mini-label">OVER TIME</span><h3>Routine fail rates rose, then returned</h3></div></div><div id="trend-chart" class="chart"></div><p class="chart-caption">Rates peaked in 2022–23, then returned near 2019 levels. Recent months are provisional; periods differ in length.</p></div><div class="panel"><div class="panel-heading"><div><span class="mini-label">CENSUS INCOME</span><h3>An association, not a cause</h3></div></div><div id="income-chart" class="chart"></div><p class="chart-caption" id="income-caption">These are residential ZIP-level incomes. Income is not a measurement of inspection quality or inspector behavior.</p></div></div></section>
-<section class="methods section" id="methods"><div class="section-top"><span class="overline">05 / HOW WE BUILT IT</span><h2>Trust needs context.</h2></div><div class="method-grid"><article><span class="method-n">01</span><h3>Compare like with like</h3><p>ZIP comparisons use first routine canvass visits, excluding re-inspections and complaint-driven inspections.</p></article><article><span class="method-n">02</span><h3>Show the denominator</h3><p>We show inspection counts and distinct businesses. ZIPs with fewer than 30 visits are labeled low-count.</p></article><article><span class="method-n">03</span><h3>Respect uncertainty</h3><p>Full-data confidence intervals resample establishments to account for repeat visits to the same business.</p></article><article><span class="method-n">04</span><h3>Don't overclaim</h3><p>Failed inspections document violations, not foodborne illness. ZIP codes are not the same as neighborhoods.</p></article></div><div class="source-links"><a href="https://data.cityofchicago.org/Health-Human-Services/Food-Inspections/4ijn-s7e5" target="_blank" rel="noopener">Chicago Open Data ↗</a><a href="https://censusreporter.org/" target="_blank" rel="noopener">Census Reporter ↗</a><a href="https://github.com/vmadagiri/chicago-food-inspections" target="_blank" rel="noopener">Source code ↗</a></div></section></main><footer><div><strong>Beyond the Fail Rate.</strong><p>Chicago Food Inspections Dashboard · Information Visualization</p></div><div>Built by Nikhitha Khasnavis, Gayatri Kamtala, and Vaishnavi Madagiri.</div></footer></body></html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#28334b">
+  <meta name="description" content="Compare Chicago's routine food inspection results by ZIP with counts, ranges, and context.">
+  <title>Beyond the Fail Rate | Chicago Food Inspections</title>
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./styles.css">
+  <script defer src="./vendor/d3.v7.9.0.min.js"></script>
+  <script type="module" src="./dashboard.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#home">Skip to content</a>
+  <header class="top">
+    <a class="brand" href="#home"><span class="mark" aria-hidden="true">✳&#xfe0e;</span><span>CHICAGO <small>FOOD INSPECTIONS</small></span></a>
+    <nav aria-label="Sections">
+      <a href="#story">The story</a>
+      <a href="#explore">Explore ZIPs</a>
+      <a href="#conclusions">Conclusions</a>
+      <a href="#methods">About the data</a>
+      <a class="github" href="https://github.com/vmadagiri/chicago-food-inspections">GitHub</a>
+    </nav>
+  </header>
+  <main id="home" tabindex="-1">
+    <section class="hero" aria-labelledby="page-title">
+      <div class="eyebrow">Chicago food inspections <span id="hero-dates"></span></div>
+      <h1 id="page-title">Beyond the <em>fail rate.</em></h1>
+      <div class="hero-columns">
+        <p class="lede">Why an inspector visits matters. Compare routine first visits to understand how a ZIP’s results line up with Chicago’s.</p>
+        <div class="hero-side">
+          <p id="opening-evidence">Complaint visits start with a reported concern. Routine canvass visits provide a more consistent starting point for comparing areas.</p>
+          <a class="action" href="#explore">Compare your ZIP</a>
+        </div>
+      </div>
+      <p id="source-note" class="source-note" role="status">Loading the dashboard export…</p>
+      <noscript><p>Enable JavaScript to use the charts, filters, and downloads.</p></noscript>
+    </section>
+
+    <section class="metrics" aria-label="Overview">
+      <div class="metric"><span>Scored inspections</span><strong id="total-scored">—</strong><small>Dashboard export</small></div>
+      <div class="metric"><span>Routine first inspections</span><strong id="total-routine">—</strong><small>Dashboard export</small></div>
+      <div class="metric"><span>Chicago routine fail rate</span><strong id="city-rate">—</strong><small>Dashboard export</small></div>
+      <div class="metric"><span>Median time to scored follow-up</span><strong id="median-days">—</strong><small>Saved notebook analysis</small></div>
+    </section>
+
+    <section class="section" id="story" aria-labelledby="story-title">
+      <div class="section-top">
+        <h2 id="story-title">Why inspectors visited</h2>
+        <p>Complaint, license, and routine inspections start under different circumstances. A ZIP’s overall fail rate depends in part on the mix of visits it receives.</p>
+      </div>
+      <figure class="panel" id="type-figure">
+        <div class="panel-heading">
+          <h3 id="type-title">Fail rate by inspection type</h3>
+          <div class="exports">
+            <button type="button" data-chart="type" data-format="png" disabled>Save chart<span class="sr-only"> of inspection types</span></button>
+            <button type="button" data-chart="type" data-format="csv" disabled>Download CSV<span class="sr-only"> of inspection types</span></button>
+          </div>
+        </div>
+        <p class="chart-context">Scored visits without a re-inspection label · Dashboard export</p>
+        <div id="type-chart" class="chart"></div>
+        <figcaption class="chart-caption" id="type-caption">Compare routine first visits with complaint and license visits. Fail means the City recorded a Fail result at that visit.</figcaption>
+        <details class="chart-data"><summary>Read chart data as a table</summary><div class="table-scroll" id="type-data"></div></details>
+      </figure>
+    </section>
+
+    <section class="section" id="explore" aria-labelledby="explore-title">
+      <div class="section-top">
+        <h2 id="explore-title">One ZIP alongside Chicago</h2>
+        <p>Routine canvass first visits are scheduled inspections. Use the same facility and risk filters for your ZIP and the citywide benchmark, which includes the selected ZIP.</p>
+      </div>
+      <div class="explore-grid">
+        <div class="panel control-panel">
+          <label for="zip-select">Choose a ZIP code</label>
+          <select id="zip-select" disabled><option>Loading ZIPs…</option></select>
+          <details class="extra-filters">
+            <summary>Filter by facility and risk</summary>
+            <div class="filter-fields">
+              <div><label for="facility-filter">Facility type</label><select id="facility-filter" disabled><option value="All">All facilities</option></select></div>
+              <div><label for="risk-filter">Risk level</label><select id="risk-filter" disabled><option value="All">All risk levels</option></select></div>
+              <button id="reset-filters" type="button" disabled>Reset filters</button>
+            </div>
+          </details>
+          <dl class="stats">
+            <div><dt>Chicago benchmark</dt><dd id="benchmark-label">—</dd></div>
+            <div><dt>Chicago scored visits</dt><dd id="city-count">—</dd></div>
+            <div><dt>ZIP scored visits</dt><dd id="zip-count">—</dd></div>
+            <div><dt>ZIP distinct licenses</dt><dd id="zip-businesses">—</dd></div>
+          </dl>
+          <p class="alert" id="zip-alert" role="status" aria-atomic="true">Loading the comparison…</p>
+        </div>
+        <figure class="panel" id="zip-figure">
+          <div class="panel-heading">
+            <h3 id="zip-title">ZIP vs. Chicago</h3>
+            <div class="exports">
+              <button type="button" id="export-zip" data-chart="zip" data-format="png" disabled>Save chart<span class="sr-only"> of the ZIP comparison</span></button>
+              <button type="button" data-chart="zip" data-format="csv" disabled>Download CSV<span class="sr-only"> of the ZIP comparison</span></button>
+            </div>
+          </div>
+          <p class="chart-context" id="zip-context">Routine canvass first inspections · Dashboard export</p>
+          <div id="zip-chart" class="chart"></div>
+          <figcaption class="chart-caption" id="zip-caption">Compare the ZIP’s 95% range with the Chicago benchmark. A range that crosses the benchmark provides limited evidence of a difference. Fail means the City recorded a Fail result at that visit.</figcaption>
+          <details class="chart-data"><summary>Read chart data as a table</summary><div class="table-scroll" id="zip-data"></div></details>
+        </figure>
+      </div>
+      <details class="panel table-panel" id="zip-browser">
+        <summary>Browse all ZIP comparisons</summary>
+        <p class="chart-caption">ZIPs are listed in numeric order. Counts and ranges reflect the active facility and risk filters. The saved notebook’s facility-mix check changed one of 59 flags for its own data. These dashboard ZIPs can be explored using the facility filter.</p>
+        <div class="table-actions">
+          <div><label for="table-search">Find a ZIP</label><input id="table-search" inputmode="numeric" maxlength="5" disabled></div>
+          <button type="button" id="download-csv" disabled>Download matching ZIPs (CSV)</button>
+        </div>
+        <p class="chart-context" id="table-note" role="status">Loading ZIPs…</p>
+        <div class="table-scroll" tabindex="0" role="region" aria-label="ZIP comparison table">
+          <table>
+            <caption class="sr-only">Routine inspection results by ZIP for the current filters and ZIP search</caption>
+            <thead><tr><th scope="col">ZIP</th><th scope="col">Visits</th><th scope="col">Licenses</th><th scope="col">Fail rate</th><th scope="col">95% range</th><th scope="col">Context</th></tr></thead>
+            <tbody id="zip-table"></tbody>
+          </table>
+        </div>
+      </details>
+    </section>
+
+    <section class="section" id="follow-up" aria-labelledby="follow-up-title">
+      <div class="section-top">
+        <h2 id="follow-up-title">What happened at the next visit</h2>
+        <p>Most first recorded re-inspections with a scored result ended in a pass or a pass with conditions.</p>
+      </div>
+      <div class="outcomes-grid">
+        <figure class="panel" id="outcome-figure">
+          <div class="panel-heading">
+            <h3 id="outcome-title">First re-inspection outcomes</h3>
+            <div class="exports">
+              <button type="button" data-chart="outcome" data-format="png" disabled>Save chart<span class="sr-only"> of follow-up outcomes</span></button>
+              <button type="button" data-chart="outcome" data-format="csv" disabled>Download CSV<span class="sr-only"> of follow-up outcomes</span></button>
+            </div>
+          </div>
+          <p class="chart-context">Saved notebook analysis · First recorded follow-ups with a scored result</p>
+          <div id="outcome-chart" class="chart"></div>
+          <figcaption class="chart-caption">Read the pass and conditional-pass slices together to see how often the next scored visit ended in either outcome. Fail again means the City recorded another Fail at that visit.</figcaption>
+          <details class="chart-data"><summary>Read chart data as a table</summary><div class="table-scroll" id="outcome-data"></div></details>
+        </figure>
+        <aside class="narrative-card" aria-labelledby="follow-up-cohort-title">
+          <h3 id="follow-up-cohort-title">Which failures were followed?</h3>
+          <p id="follow-up-cohort"></p>
+          <p>The analysis covered the next recorded visit. Long-term correction and unrecorded closures remain unknown.</p>
+        </aside>
+      </div>
+    </section>
+
+    <section class="section" id="patterns" aria-labelledby="patterns-title">
+      <div class="section-top"><h2 id="patterns-title">Time and income add context</h2></div>
+      <div class="two-charts">
+        <figure class="panel" id="trend-figure">
+          <div class="panel-heading">
+            <h3 id="trend-title">Routine fail rate and inspection volume</h3>
+            <div class="exports">
+              <button type="button" data-chart="trend" data-format="png" disabled>Save chart<span class="sr-only"> of the time trend</span></button>
+              <button type="button" data-chart="trend" data-format="csv" disabled>Download CSV<span class="sr-only"> of the time trend</span></button>
+            </div>
+          </div>
+          <p class="chart-context">First routine visits · Dashboard export</p>
+          <div id="trend-chart" class="chart"></div>
+          <figcaption class="chart-caption" id="trend-caption"></figcaption>
+          <details class="chart-data"><summary>Read chart data as a table</summary><div class="table-scroll" id="trend-data"></div></details>
+        </figure>
+        <figure class="panel" id="income-figure">
+          <div class="panel-heading">
+            <h3 id="income-title">ZIP income and routine fail rate</h3>
+            <div class="exports">
+              <button type="button" data-chart="income" data-format="png" disabled>Save chart<span class="sr-only"> of income and failure rates</span></button>
+              <button type="button" data-chart="income" data-format="csv" disabled>Download CSV<span class="sr-only"> of income and failure rates</span></button>
+            </div>
+          </div>
+          <p class="chart-context">First routine visits · Dashboard export</p>
+          <div class="income-control">
+            <label for="income-facility">Facility type for this chart</label>
+            <select id="income-facility" disabled><option value="All">All facilities</option></select>
+          </div>
+          <div id="income-chart" class="chart"></div>
+          <figcaption class="chart-caption" id="income-caption" aria-live="polite"></figcaption>
+          <details class="chart-data"><summary>Read chart data as a table</summary><div class="table-scroll" id="income-data"></div></details>
+        </figure>
+      </div>
+    </section>
+
+    <section class="section conclusions" id="conclusions" aria-labelledby="conclusions-title">
+      <h2 id="conclusions-title">What to take away</h2>
+      <ul>
+        <li>Start with routine first visits for a ZIP comparison. Read the visit count and range before interpreting the difference.</li>
+        <li>The saved follow-up analysis shows that many recorded failures were followed by a pass or a pass with conditions.</li>
+        <li>Use time and income to ask better questions about the results. The charts describe recorded inspections and area-level patterns.</li>
+      </ul>
+    </section>
+
+    <section class="section methods" id="methods" aria-labelledby="methods-title">
+      <div class="section-top"><h2 id="methods-title">About the data</h2></div>
+      <div class="method-grid">
+        <article>
+          <h3>Two versions of the evidence</h3>
+          <p id="dashboard-provenance"></p>
+          <p>The saved notebook reports 115,552 scored inspections and 57,033 routine first visits from January 2, 2019 through November 20, 2026. The follow-up chart uses that analysis. Chicago can revise historical records.</p>
+        </article>
+        <article>
+          <h3>Cleaning and duplicates</h3>
+          <p>The export script drops exact duplicate rows and keeps the first row for a repeated inspection ID. It limits visits to Chicago in the study window with a valid five-digit ZIP and a score of Pass, Pass with Conditions, or Fail. It excludes non-inspection records and unscored results such as No Entry and Out of Business. It groups inspection types, facility names, and risk labels, with unknown risk kept separately.</p>
+          <p>The saved notebook found zero exact duplicates or repeated IDs and kept 114 possible same-license, same-day, same-type near-duplicates. Removing the flagged pairs left the rounded routine fail rate unchanged in that saved run. The export does not store a duplicate audit log.</p>
+        </article>
+        <article>
+          <h3>Counts and uncertainty</h3>
+          <p>Fail rate is the number of scored visits with a Fail result divided by all scored visits in that group. The ZIP ranges are 95% percentile bootstrap intervals from 1,000 resamples grouped by license. More than one recorded visit can share a license. Missing licenses are omitted from the resampling and the distinct-license tally.</p>
+          <p>ZIPs below 30 visits remain visible with a low-count label. Chicago’s point benchmark uses all matching routine visits. Ranges describe sampling variation under the resampling method. Selection effects, record changes, and variation in inspection practice can also affect results.</p>
+        </article>
+        <article>
+          <h3>Income and geography</h3>
+          <p id="income-provenance"></p>
+          <p>The saved notebook identifies ACS 2024 five-year data. Income describes residents in Census ZIP Code Tabulation Areas (ZCTAs). ZIPs are approximate geographic matches for ZCTAs, and neither defines a neighborhood. Census margins of error describe uncertainty in the income estimates.</p>
+        </article>
+        <article>
+          <h3>Interpretation and timing</h3>
+          <p>Inspections are selected for different reasons, and Fail records violations at a single visit. Illness, inspector bias, and lasting business safety cannot be inferred from these charts. The last four months of the study window are treated as provisional because results may post late. Changes to inspection methods after 2018 are unknown.</p>
+          <p>Source: City of Chicago Food Inspections. The City of Chicago does not guarantee the accuracy or completeness of the data.</p>
+        </article>
+      </div>
+      <div class="source-links">
+        <a href="https://data.cityofchicago.org/Health-Human-Services/Food-Inspections/4ijn-s7e5">Chicago Open Data</a>
+        <a href="https://censusreporter.org/">Census Reporter</a>
+        <a href="./notebooks/chicago_inspections_final.ipynb">Saved analysis notebook</a>
+        <a href="https://github.com/vmadagiri/chicago-food-inspections">Source code</a>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <div><strong>Beyond the Fail Rate.</strong><p>Chicago Food Inspections Dashboard · Information Visualization</p></div>
+    <div>Nikhitha Khasnavis, Gayatri Kamtala, and Vaishnavi Madagiri</div>
+  </footer>
+  <div id="download-status" class="sr-only" role="status"></div>
+</body>
+</html>
