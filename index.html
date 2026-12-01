@@ -73,6 +73,7 @@
           </dl>
           <p class="alert" id="zip-alert" role="status" aria-atomic="true">Loading the comparison…</p>
         </div>
+        <div class="explore-main">
         <figure class="panel" id="zip-figure">
           <div class="panel-heading">
             <h3 id="zip-title">ZIP vs. Chicago</h3>
@@ -85,8 +86,24 @@
           <div id="zip-chart" class="chart"></div>
           <figcaption class="chart-caption" id="zip-caption">Compare the ZIP’s 95% range with the Chicago benchmark. A range that crosses the benchmark provides limited evidence of a difference.</figcaption>
           <p class="def-note">Fail = at least one violation recorded at that visit. It is not a measure of illness or overall safety.</p>
+          <section class="zip-extras" id="zip-extras" aria-labelledby="zip-extras-title" hidden>
+            <h4 id="zip-extras-title">More about this ZIP</h4>
+            <dl id="zip-extras-list"></dl>
+          </section>
           <details class="chart-data"><summary>Read chart data as a table</summary><div class="table-scroll" id="zip-data"></div></details>
         </figure>
+        <figure class="panel" id="map-figure">
+          <div class="panel-heading">
+            <h3 id="map-title">Pick a ZIP on the map</h3>
+          </div>
+          <p class="chart-context" id="map-context">First scheduled routine visits · Dashboard export</p>
+          <label class="map-toggle"><input type="checkbox" id="map-flags" disabled> Show ZIPs worth a closer look</label>
+          <div id="map-chart" class="chart"></div>
+          <figcaption class="chart-caption" id="map-caption">Click a ZIP, or Tab into the map and press Enter, to compare it with Chicago.</figcaption>
+          <p class="def-note">Fail = at least one violation recorded at that visit. It is not a measure of illness or overall safety.</p>
+          <details class="chart-data"><summary>Read map data as a table</summary><div class="table-scroll" id="map-data"></div></details>
+        </figure>
+        </div>
       </div>
       <details class="panel table-panel" id="zip-browser">
         <summary>Browse all ZIP comparisons</summary>
@@ -224,6 +241,7 @@
           <h3>Income and geography</h3>
           <p id="income-provenance"></p>
           <p>The saved notebook identifies ACS 2024 five-year data. Income describes residents in Census ZIP Code Tabulation Areas (ZCTAs). ZIPs are approximate geographic matches for ZCTAs, and neither defines a neighborhood. Census margins of error describe uncertainty in the income estimates.</p>
+          <p>The ZIP map uses the City of Chicago’s ZIP code boundaries (dataset unjd-c2ca), simplified to three decimal places. A few ZIPs that appear in inspection records, such as 60475, fall outside those boundaries and are available only from the ZIP list.</p>
         </article>
         <article>
           <h3>Interpretation and timing</h3>
@@ -233,6 +251,7 @@
       </div>
       <div class="source-links">
         <a href="https://data.cityofchicago.org/Health-Human-Services/Food-Inspections/4ijn-s7e5">Chicago Open Data</a>
+        <a href="https://data.cityofchicago.org/d/unjd-c2ca">ZIP code boundaries</a>
         <a href="https://censusreporter.org/">Census Reporter</a>
         <a href="./notebooks/chicago_inspections_final.ipynb">Saved analysis notebook</a>
         <a href="https://github.com/vmadagiri/chicago-food-inspections">Source code</a>

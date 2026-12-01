@@ -18,6 +18,7 @@ let zipByCode;
 let selectedZip;
 let active;
 let matchingZips = [];
+let zipShapes = null;
 
 function dateLabel(iso) {
   return new Intl.DateTimeFormat("en-US", { dateStyle: "long", timeZone: "UTC" }).format(new Date(iso));
@@ -216,11 +217,56 @@ function showZipTable() {
   $("table-note").textContent = `${count(matchingZips.length)} of ${count(active.zips.length)} ZIPs with matching visits.`;
 }
 
-function selectZip(zip) {
+function showMap(refocus = false) {
+  const byZip = new Map(active.zips.map(d => [d.zip, d]));
+  const features = zipShapes?.features ?? [];
+  const shapeIds = new Set(features.map(f => f.id));
+  const missing = [...zipByCode.keys()].filter(zip => !shapeIds.has(zip)).sort();
+  const showFlags = $("map-flags").checked;
+  const labels = filterLabels($("facility-filter").value, $("risk-filter").value);
+  $("map-context").textContent = `First scheduled routine visits · ${labels.join(" · ")}`;
+  const missingNote = missing.length
+    ? ` ${missing.map(z => `ZIP ${z}`).join(", ")} ${missing.length === 1 ? "has" : "have"} no boundary on this map but can still be chosen from the list.`
+    : "";
+  const flagNote = showFlags
+    ? " Colors compare each ZIP’s 95% range with the Chicago rate for the same filters. A colored ZIP is a prompt to look closer, not a ranking."
+    : "";
+  $("map-caption").textContent = zipShapes
+    ? `Click a ZIP, or Tab into the map and press Enter, to compare it with Chicago. Gray ZIPs have fewer than 30 matching visits.${flagNote}${missingNote}`
+    : "The ZIP map could not be loaded. Use the ZIP list to choose a ZIP.";
+  const status = row => zipStatus(row);
+  const tableRows = [...zipByCode.keys()].sort().map(zip => {
+    const row = byZip.get(zip);
+    return [zip, count(row?.inspections ?? 0), row ? zipStatus(row) : "No matching visits", shapeIds.has(zip) ? "Yes" : "No"];
+  });
+  setChart("map", {
+    title: "ZIP map",
+    subtitle: labels.join(" · "),
+    filename: "chicago-zip-map",
+    empty: "The ZIP map is unavailable.",
+    rows: features,
+    byZip, selected: selectedZip, showFlags, status,
+    onSelect: (zip, keyboard) => selectZip(zip, keyboard),
+    headers: ["ZIP", "Scored routine visits", "Context", "On map"],
+    table: tableRows,
+    csv: tableRows,
+  });
+  if (refocus) {
+    const shape = $("map-chart").querySelector(`[data-zip="${selectedZip}"]`);
+    if (shape) {
+      $("map-chart").querySelectorAll("[data-tooltip]").forEach(node => node.setAttribute("tabindex", "-1"));
+      shape.setAttribute("tabindex", "0");
+      shape.focus();
+    }
+  }
+}
+
+function selectZip(zip, refocusMap = false) {
   if (!zipByCode.has(zip)) return;
   selectedZip = zip;
   $("zip-select").value = zip;
   showZip();
+  showMap(refocusMap);
   showIncome();
 }
 
@@ -228,6 +274,7 @@ function refreshZipFilters() {
   active = sliceFor($("facility-filter").value, $("risk-filter").value);
   showZip();
   showZipTable();
+  showMap();
 }
 
 function showOutcomes() {
@@ -468,9 +515,14 @@ function attachDownloads() {
 
 async function init() {
   try {
+    const shapesRequest = fetch("./data/chicago_zips.geojson")
+      .then(reply => reply.ok ? reply.json() : null)
+      .catch(() => null);
     const response = await fetch("./data/dashboard.json");
     if (!response.ok) throw new Error(`Data response: ${response.status}`);
     data = await response.json();
+    zipShapes = await shapesRequest;
+    if (!zipShapes?.features) console.warn("ZIP boundaries unavailable; the map is hidden.");
     if (!data.slices || !data.zips?.length || !window.d3) throw new Error("Dashboard assets are incomplete.");
 
     zipByCode = new Map(data.zips.map(d => [d.zip, d]));
@@ -493,6 +545,8 @@ async function init() {
     });
     $("table-search").addEventListener("input", showZipTable);
     $("income-facility").addEventListener("change", showIncome);
+    $("map-flags").disabled = false;
+    $("map-flags").addEventListener("change", () => showMap());
 
     showOverview();
     showTypes();

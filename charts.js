@@ -206,8 +206,7 @@ function drawIncome(svg, width, rows, fit, model = {}) {
     svg.append("line").attr("class", "city-line")
       .attr("x1", left).attr("x2", right).attr("y1", y(cityRate)).attr("y2", y(cityRate))
       .attr("stroke", ink).attr("stroke-opacity", .7).attr("stroke-dasharray", "3 4").attr("stroke-width", 1.3);
-    text(svg, right, y(cityRate) - 5, `Chicago ${percent(cityRate)}`, { anchor: "end", color: ink, size: 10 });
-    legend.push("Dashed line shows the citywide routine fail rate");
+    legend.push(`Dashed line shows the citywide routine fail rate (${percent(cityRate)})`);
   }
   if (fit.length) {
     svg.append("path").datum(fit)
@@ -229,7 +228,7 @@ function drawIncome(svg, width, rows, fit, model = {}) {
   points.append("circle").attr("r", d => Math.max(size(d.inspections), 8))
     .attr("fill", "transparent").attr("class", "mark-hit");
   points.append("circle").attr("r", d => size(d.inspections) + (d.zip === model.selected ? 2 : 0))
-    .attr("fill", d => d.zip === model.selected ? gold : lavender)
+    .attr("fill", d => d.zip === model.selected ? "#efc46f" : lavender)
     .attr("fill-opacity", d => d.zip === model.selected ? 1 : .72)
     .attr("stroke", d => d.zip === model.selected ? ink : "white")
     .attr("stroke-width", d => d.zip === model.selected ? 2.2 : 1.1);
@@ -244,7 +243,74 @@ function drawIncome(svg, width, rows, fit, model = {}) {
   return 349 + legend.length * 19;
 }
 
-const renderers = { type: drawTypes, zip: drawZip, outcome: drawOutcomes, trend: drawTrend, income: drawIncome };
+export const mapColors = {
+  neutral: "#c9c8e2",
+  low: "#e3e3e6",
+  selected: "#efc46f",
+  above: "#c99484",
+  within: "#d9d7e6",
+  below: "#8fb0aa",
+};
+
+function mapFill(row, model) {
+  if (!row || row.inspections < 30) return mapColors.low;
+  if (!model.showFlags) return mapColors.neutral;
+  return mapColors[row.flag] ?? mapColors.neutral;
+}
+
+function drawMap(svg, width, rows, _fit, model) {
+  const mapHeight = Math.min(Math.round(width * 1.12), 560);
+  const geo = { type: "FeatureCollection", features: rows };
+  const projection = d3.geoMercator().fitExtent([[6, 6], [width - 6, mapHeight - 6]], geo);
+  const path = d3.geoPath(projection);
+  const byZip = model.byZip;
+  const ordered = [...rows].sort((a, b) => (a.id === model.selected) - (b.id === model.selected));
+  const shapes = svg.selectAll(".map-mark").data(ordered, d => d.id).join("path")
+    .attr("class", "map-mark mark-hit")
+    .attr("data-zip", d => d.id)
+    .attr("d", path)
+    .attr("fill", d => d.id === model.selected ? mapColors.selected : mapFill(byZip.get(d.id), model))
+    .attr("stroke", d => d.id === model.selected ? ink : "#fff")
+    .attr("stroke-width", d => d.id === model.selected ? 2.4 : .8)
+    .attr("stroke-linejoin", "round");
+  mark(shapes, d => {
+    const row = byZip.get(d.id);
+    const chosen = d.id === model.selected ? " Selected." : " Press Enter to select.";
+    if (!row) return `ZIP ${d.id}. No matching routine visits.${chosen}`;
+    const status = row.inspections < 30 ? "low count" : model.showFlags ? model.status(row).toLowerCase() : `${percent(row.rate)} failed`;
+    return `ZIP ${d.id}. ${count(row.inspections)} visits, ${status}.${chosen}`;
+  });
+  if (model.onSelect) {
+    shapes.on("click.select", (event, d) => model.onSelect(d.id, false))
+      .on("keydown.select", (event, d) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          model.onSelect(d.id, true);
+        }
+      });
+  }
+
+  const legend = [["Selected ZIP", mapColors.selected]];
+  if (model.showFlags) {
+    legend.push(["Range above Chicago", mapColors.above], ["Overlaps Chicago", mapColors.within], ["Range below Chicago", mapColors.below]);
+  } else {
+    legend.push(["30+ visits", mapColors.neutral]);
+  }
+  legend.push(["Fewer than 30 visits", mapColors.low]);
+  let x = 8;
+  let y = mapHeight + 16;
+  legend.forEach(([label, color]) => {
+    const itemWidth = 22 + label.length * 6.2;
+    if (x + itemWidth > width - 8) { x = 8; y += 20; }
+    svg.append("rect").attr("x", x).attr("y", y - 9).attr("width", 12).attr("height", 12).attr("rx", 2)
+      .attr("fill", color).attr("stroke", label === "Selected ZIP" ? ink : "#9aa3b2").attr("stroke-width", 1);
+    text(svg, x + 17, y + 1, label, { color: muted, size: 10.5 });
+    x += itemWidth + 10;
+  });
+  return y + 14;
+}
+
+const renderers = { type: drawTypes, zip: drawZip, outcome: drawOutcomes, trend: drawTrend, income: drawIncome, map: drawMap };
 
 export function drawChart(key, svgNode, width, model) {
   const svg = d3.select(svgNode);
